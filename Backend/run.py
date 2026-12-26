@@ -2,15 +2,7 @@ import os
 import subprocess
 import time
 import uvicorn
-
-try:
-    import spaces
-
-    @spaces.GPU
-    def _hf_zerogpu_noop() -> None:
-        return None
-except ImportError:
-    pass
+from app.main import app as fastapi_app
 
 
 def _maybe_start_embedded_chroma() -> None:
@@ -39,12 +31,33 @@ def _maybe_start_embedded_chroma() -> None:
     time.sleep(2)
 
 
+def _build_app():
+    if not os.getenv("SPACE_ID"):
+        return fastapi_app
+    try:
+        import gradio as gr
+        import spaces
+
+        @spaces.GPU
+        def _hf_zerogpu_noop(status: str = "Prepify Backend Running") -> str:
+            return status
+
+        with gr.Blocks() as demo:
+            box = gr.Textbox(value="Prepify Backend Running", label="Status")
+            btn = gr.Button("Check")
+            btn.click(_hf_zerogpu_noop, inputs=box, outputs=box)
+
+        return gr.mount_gradio_app(fastapi_app, demo, path="/gradio")
+    except ImportError:
+        return fastapi_app
+
+
 if __name__ == "__main__":
     _maybe_start_embedded_chroma()
     default_port = "7860" if os.getenv("SPACE_ID") else "8000"
     port = int(os.getenv("PORT", default_port))
     uvicorn.run(
-        "app.main:app",
+        _build_app(),
         host="0.0.0.0",
         port=port,
         reload=False,
