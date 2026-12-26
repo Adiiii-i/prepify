@@ -2,11 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
 from chromadb.api.models.Collection import Collection
-from llama_index.core.node_parser import SentenceSplitter
 from typing import Optional
 import logging
 import uuid
 
+from app.core.pdf import split_text_chunks
 from app.models import User, QuizRecord
 from app.api.deps import get_db, get_current_user, get_chroma_collection
 from app.schema import Quiz_input, QuizOutput, IngestRequest
@@ -156,8 +156,7 @@ async def ingest_logic(
     collection: Collection,
     user_id: Optional[int] = None,
 ):
-    splitter = SentenceSplitter(chunk_size=1000, chunk_overlap=100)
-    chunks = splitter.split_text(input_data.parsed_doc) or [input_data.parsed_doc]
+    chunks = split_text_chunks(input_data.parsed_doc, chunk_size=1000, chunk_overlap=100) or [input_data.parsed_doc]
     base_id = input_data.id if input_data.id else str(uuid.uuid4())
 
     ids = [f"{base_id}_{i}" for i in range(len(chunks))]

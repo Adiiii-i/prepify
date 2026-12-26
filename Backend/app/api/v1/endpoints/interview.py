@@ -6,9 +6,9 @@ from fastapi import APIRouter, HTTPException, Request, Depends
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
-from llama_index.readers.file.pymu_pdf import PyMuPDFReader
 
 from app.config import settings
+from app.core.pdf import extract_pdf_bytes_snippet
 from app.models import User, PDFData, InterviewRecord
 from app.api.deps import get_db, get_current_user
 from app.llm import evaluate_interview_transcript
@@ -37,18 +37,10 @@ def _sanitize_call_id(raw_id: str) -> str:
 
 
 def _extract_resume_snippet(pdf_blob: bytes, limit: int = 2500) -> str:
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
-        tmp.write(pdf_blob)
-        tmp_path = tmp.name
     try:
-        docs = PyMuPDFReader().load_data(file_path=tmp_path)
-        text = " ".join((d.text or "").strip() for d in docs)
-        return re.sub(r"\s+", " ", text).strip()[:limit]
+        return extract_pdf_bytes_snippet(pdf_blob, limit=limit)
     except Exception:
         return ""
-    finally:
-        if os.path.exists(tmp_path):
-            os.remove(tmp_path)
 
 
 async def _build_vapi_config(

@@ -18,12 +18,8 @@ RUN pip install --upgrade pip
 
 COPY requirements.txt .
 
-# ✅ FIX 2: Install CPU-only PyTorch first
-RUN pip install --no-cache-dir torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
-
-# ✅ FIX 3: Install other requirements pointing to the CPU index
-# This prevents it from trying to re-download the huge GPU version of torch
-RUN pip install --no-cache-dir -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+# Install lightweight requirements (no PyTorch)
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy the rest of the application code
 COPY . .
