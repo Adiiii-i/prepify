@@ -24,8 +24,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy the rest of the application code
 COPY . .
 
-# Expose the port
-EXPOSE 8000
+RUN chmod +x /app/start.sh && mkdir -p /app/chroma_store /app/uploaded_pdfs && chmod -R 777 /app
 
-# Command to run the application
-CMD ["python", "run.py"]
+# Hugging Face Spaces routes traffic to port 7860
+EXPOSE 7860
+
+# Command to run the application (starts ChromaDB + FastAPI)
+CMD ["./start.sh"]

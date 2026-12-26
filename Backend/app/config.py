@@ -1,8 +1,8 @@
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
-    DATABASE_URL: str
-    SECRET_KEY: str
+    DATABASE_URL: str = "sqlite+aiosqlite:///./student.db"
+    SECRET_KEY: str = "prepify-change-this-secret-key"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     DEBUG: bool = False
@@ -15,10 +15,10 @@ class Settings(BaseSettings):
 
     CORS_ORIGINS: list = ["*"]
 
-    chroma_host: str
-    chroma_port: int
+    chroma_host: str = "127.0.0.1"
+    chroma_port: int = 8080
     chroma_ssl: bool = False
-    chroma_collection: str
+    chroma_collection: str = "prepai_collection"
 
     GROQ_API_KEY: str
 
