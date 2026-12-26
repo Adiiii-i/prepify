@@ -1,4 +1,4 @@
-import React, { Component, type ErrorInfo, type ReactNode } from "react";
+import React, { Component, Suspense, lazy, type ErrorInfo, type ReactNode } from "react";
 
 import {
   BrowserRouter as Router,
@@ -8,11 +8,6 @@ import {
 } from "react-router-dom";
 
 import Home from "./pages/home";
-import AuthPage from "./pages/auth";
-import Dashboard from "./pages/dashboard";
-import Notes from "./pages/note";
-import AIInterview from "./pages/AiInterview";
-import Quize from "./pages/quize";
 import Sidebar from "./components/dashboard/Sidebar";
 import { ConstellationField } from "./shaders/neuform-isolated/NeuformBatchEffects";
 
@@ -20,19 +15,33 @@ import { AuthProvider, useAuth } from "./components/context/AuthContext";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import { Loader2 } from "lucide-react";
 
+const AuthPage = lazy(() => import("./pages/auth"));
+const Dashboard = lazy(() => import("./pages/dashboard"));
+const Notes = lazy(() => import("./pages/note"));
+const AIInterview = lazy(() => import("./pages/AiInterview"));
+const Quize = lazy(() => import("./pages/quize"));
+
+const RouteFallback = () => (
+  <div className="flex min-h-[60vh] w-full items-center justify-center bg-transparent">
+    <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
+  </div>
+);
+
 // Layout for authenticated users
 const DashboardLayout = () => {
   return (
     <div className="flex flex-col md:flex-row h-screen bg-transparent">
       <Sidebar />
       <main className="flex-1 overflow-y-auto bg-transparent custom-scrollbar">
-        <Routes>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/notes" element={<Notes />} />
-          <Route path="/AIInterview" element={<AIInterview />} />
-          <Route path="/quize" element={<Quize />} />
-          <Route path="*" element={<Navigate to="/dashboard" />} />
-        </Routes>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/notes" element={<Notes />} />
+            <Route path="/AIInterview" element={<AIInterview />} />
+            <Route path="/quize" element={<Quize />} />
+            <Route path="*" element={<Navigate to="/dashboard" />} />
+          </Routes>
+        </Suspense>
       </main>
     </div>
   );
@@ -74,23 +83,25 @@ const AppRoutes = () => {
           </div>
         ) : (
           <Router>
-            <Routes>
-              {/* Public Home */}
-              <Route path="/" element={<HomeWrapper />} />
+            <Suspense fallback={<RouteFallback />}>
+              <Routes>
+                {/* Public Home */}
+                <Route path="/" element={<HomeWrapper />} />
 
-              {/* Auth Switch Page (with Google Auth + Free Demo Coupon column) */}
-              <Route path="/auth" element={<AuthPage />} />
+                {/* Auth Switch Page (with Google Auth + Free Demo Coupon column) */}
+                <Route path="/auth" element={<AuthPage />} />
 
-              {/* Protected Dashboard Routes */}
-              <Route
-                path="/*"
-                element={
-                  <ProtectedRoute>
-                    <DashboardLayout />
-                  </ProtectedRoute>
-                }
-              />
-            </Routes>
+                {/* Protected Dashboard Routes */}
+                <Route
+                  path="/*"
+                  element={
+                    <ProtectedRoute>
+                      <DashboardLayout />
+                    </ProtectedRoute>
+                  }
+                />
+              </Routes>
+            </Suspense>
           </Router>
         )}
       </div>

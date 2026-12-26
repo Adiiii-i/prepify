@@ -4,6 +4,7 @@ import YearlyStreak from "../components/dashboard/YearlyStreak";
 import FeedbackScore from "../components/dashboard/FeedBackScore";
 import SkillRadarChart from "../components/dashboard/SkillRadarChart";
 import { generateYearlyStreakData } from "../utils/generateYearlyStreakData";
+import { getCached, setCached } from "../utils/cache";
 import { useAuth } from "../components/context/AuthContext";
 import API from "../api/api";
 import Button from "../components/ui/Button";
@@ -44,9 +45,14 @@ interface DashboardStats {
 const Dashboard = () => {
   const navigate = useNavigate();
   const { username } = useAuth();
-  const [streakData, setStreakData] = useState<any[]>(generateYearlyStreakData({}));
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<DashboardStats | null>(() =>
+    getCached<DashboardStats | null>("dashboard_stats", null)
+  );
+  const [streakData, setStreakData] = useState<any[]>(() => {
+    const cached = getCached<any>("dashboard_stats", null);
+    return generateYearlyStreakData(cached?.yearly_streak || {});
+  });
+  const [syncing, setSyncing] = useState<boolean>(() => !getCached("dashboard_stats", null));
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -54,6 +60,7 @@ const Dashboard = () => {
         const res = await API.get("/dashboard/stats");
         if (res.data && typeof res.data === "object" && typeof res.data.notes_count === "number") {
           setStats(res.data);
+          setCached("dashboard_stats", res.data);
           if (res.data.yearly_streak) {
             setStreakData(generateYearlyStreakData(res.data.yearly_streak));
           }
@@ -61,7 +68,7 @@ const Dashboard = () => {
       } catch (err) {
         console.error("Failed to fetch dashboard stats:", err);
       } finally {
-        setLoading(false);
+        setSyncing(false);
       }
     };
     fetchStats();
@@ -130,22 +137,17 @@ const Dashboard = () => {
     },
   ];
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-transparent">
-        <Loader2 className="animate-spin w-5 h-5 text-zinc-400" />
-      </div>
-    );
-  }
-
   return (
     <div className="max-w-6xl mx-auto px-6 sm:px-8 py-8 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
         <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-zinc-100">
-            Dashboard
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-zinc-100">
+              Dashboard
+            </h1>
+            {syncing && <Loader2 className="animate-spin w-3.5 h-3.5 text-zinc-500" />}
+          </div>
           <p className="text-[13px] text-zinc-500 mt-0.5">
             Welcome back, {username || "Guest"}
           </p>

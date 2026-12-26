@@ -2,6 +2,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import SecurePdfViewer from "../components/SecurePdfViewer";
+import { getCached, setCached } from "../utils/cache";
 import Button from "../components/ui/Button";
 import {
   Upload,
@@ -39,7 +40,7 @@ const Notes: React.FC = () => {
   const [chatWidth, setChatWidth] = useState(420);
   const [isResizing, setIsResizing] = useState(false);
 
-  const [notes, setNotes] = useState<Note[]>([]);
+  const [notes, setNotes] = useState<Note[]>(() => getCached<Note[]>("notes_list", []));
   const [currentNote, setCurrentNote] = useState<Note | null>(null);
 
   const [editingNoteId, setEditingNoteId] = useState<number | null>(null);
@@ -85,10 +86,11 @@ const Notes: React.FC = () => {
   const loadNotes = async () => {
     try {
       const data = await fetchNotes();
-      setNotes(Array.isArray(data) ? data : []);
+      const safe = Array.isArray(data) ? data : [];
+      setNotes(safe);
+      setCached("notes_list", safe);
     } catch (error) {
       console.error("Failed to load notes", error);
-      setNotes([]);
     }
   };
 

@@ -56,6 +56,10 @@ async def _seed_coupons():
 async def lifespan(app: FastAPI):
     print("🏗️ Server starting:", datetime.now(timezone.utc).isoformat())
     async with engine.begin() as conn:
+        if settings.DATABASE_URL.startswith("sqlite"):
+            await conn.execute(text("PRAGMA journal_mode=WAL"))
+            await conn.execute(text("PRAGMA synchronous=NORMAL"))
+            await conn.execute(text("PRAGMA busy_timeout=5000"))
         await conn.run_sync(Base.metadata.create_all)
         await _ensure_extra_columns(conn)
 

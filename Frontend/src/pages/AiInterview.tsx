@@ -15,6 +15,7 @@ import {
 import { useAuth } from "../components/context/AuthContext";
 import API from "../api/api";
 import { fetchNotes, type Note } from "../api/notesService";
+import { getCached, setCached } from "../utils/cache";
 import Button from "../components/ui/Button";
 import Input from "../components/ui/Input";
 import Select from "../components/ui/Select";
@@ -67,8 +68,10 @@ function AIInterview() {
   const [exp, setExp] = useState("5");
   const [difficulty, setDifficulty] = useState("Medium (Intermediate)");
   const [selectedResumeId, setSelectedResumeId] = useState<string>("");
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [history, setHistory] = useState<InterviewHistoryItem[]>([]);
+  const [notes, setNotes] = useState<Note[]>(() => getCached<Note[]>("notes_list", []));
+  const [history, setHistory] = useState<InterviewHistoryItem[]>(() =>
+    getCached<InterviewHistoryItem[]>("interview_history", [])
+  );
 
   useEffect(() => {
     if (username) setName(username);
@@ -77,14 +80,19 @@ function AIInterview() {
   const loadData = async () => {
     try {
       const [notesList, histRes] = await Promise.all([
-        fetchNotes().catch(() => []),
-        API.get("/interview/history").catch(() => ({ data: [] })),
+        fetchNotes().catch(() => null),
+        API.get("/interview/history").catch(() => null),
       ]);
-      setNotes(Array.isArray(notesList) ? notesList : []);
-      setHistory(Array.isArray(histRes?.data) ? histRes.data : []);
+      if (Array.isArray(notesList)) {
+        setNotes(notesList);
+        setCached("notes_list", notesList);
+      }
+      if (histRes && Array.isArray(histRes.data)) {
+        setHistory(histRes.data);
+        setCached("interview_history", histRes.data);
+      }
     } catch {
-      setNotes([]);
-      setHistory([]);
+      // Keep cached data on transient error
     }
   };
 

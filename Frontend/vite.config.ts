@@ -22,6 +22,19 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          pdfjs: ["pdfjs-dist"],
+          vapi: ["@vapi-ai/web"],
+          charts: ["recharts"],
+          motion: ["framer-motion", "gsap"],
+          markdown: ["react-markdown", "remark-gfm"],
+        },
+      },
+    },
+  },
   server: {
     proxy: {
       '/api': {

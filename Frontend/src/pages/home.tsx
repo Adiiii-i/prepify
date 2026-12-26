@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { Suspense, lazy, useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Zap,
@@ -13,8 +13,11 @@ import {
 import { HeroNeuralCore } from "../components/ui/HeroNeuralCore";
 import { AsciiHoverHeadline } from "../components/ui/AsciiHoverHeadline";
 import { BrandLogo } from "../components/ui/BrandLogo";
-import { CinematicFooter } from "../components/ui/motion-footer";
 import Button from "../components/ui/Button";
+
+const CinematicFooter = lazy(() =>
+  import("../components/ui/motion-footer").then((m) => ({ default: m.CinematicFooter }))
+);
 
 interface Feature {
   icon: React.ReactNode;
@@ -383,7 +386,9 @@ const AIInterviewPlatform: React.FC<AIInterviewPlatformProps> = () => {
       </main>
 
       {/* Curtain-Reveal Cinematic Footer */}
-      <CinematicFooter />
+      <Suspense fallback={null}>
+        <CinematicFooter />
+      </Suspense>
     </div>
   );
 };
