@@ -95,6 +95,9 @@ def _run_huggingface_space() -> None:
             media_type=resp.headers.get("content-type"),
         )
 
+    # Ensure /api/* matches before Gradio's catch-all frontend route
+    app.router.routes.insert(0, app.router.routes.pop())
+
     while True:
         time.sleep(3600)
 
