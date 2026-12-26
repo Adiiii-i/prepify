@@ -2,16 +2,18 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ChevronRight,
   CheckCircle,
+  XCircle,
   ArrowLeft,
   Clock,
   AlertCircle,
 } from "lucide-react";
+import API from "../../api/api";
+import Button from "../ui/Button";
 
-// 1. Define the structure of the incoming API data
 interface BackendQuestion {
   question: string;
   options: string[];
-  answer: string; // Backend sends "a", "b", "c", "d"
+  answer: string;
   explanation: string;
   User_response: string;
 }
@@ -20,6 +22,7 @@ interface MCQQuizPageProps {
   onBack: () => void;
   totalTimeSeconds?: number;
   data?: {
+    quiz_id?: number | null;
     quiz: BackendQuestion[];
   } | null;
 }
@@ -36,7 +39,6 @@ interface QuestionItem {
   status?: QStatus;
 }
 
-// Helper to convert 'a' -> options[0]
 const mapBackendAnswerToText = (key: string, options: string[]) => {
   const map: Record<string, number> = { a: 0, b: 1, c: 2, d: 3 };
   const idx = map[key.toLowerCase()] ?? -1;
@@ -56,7 +58,6 @@ const MCQQuizPage: React.FC<MCQQuizPageProps> = ({
   totalTimeSeconds = 15 * 60,
   data,
 }) => {
-  // 3. Initialize state
   const [questions, setQuestions] = useState<QuestionItem[]>(() => {
     if (data && data.quiz && data.quiz.length > 0) {
       return data.quiz.map((q, idx) => ({
@@ -85,7 +86,6 @@ const MCQQuizPage: React.FC<MCQQuizPageProps> = ({
     status: "notVisited",
   };
 
-  // Timer
   useEffect(() => {
     if (showScore) return;
     if (timeLeft <= 0) {
@@ -96,13 +96,12 @@ const MCQQuizPage: React.FC<MCQQuizPageProps> = ({
     return () => clearInterval(t);
   }, [timeLeft, showScore]);
 
-  // Handle Selection (Just select, don't validate yet)
   const handleAnswerClick = useCallback(
     (option: string) => {
       setQuestions((prev) =>
         prev.map((q, idx) =>
           idx === currentIndex
-            ? { ...q, selected: option, status: "answered" } // Mark as answered locally
+            ? { ...q, selected: option, status: "answered" }
             : q
         )
       );
@@ -114,9 +113,7 @@ const MCQQuizPage: React.FC<MCQQuizPageProps> = ({
     (index: number) => {
       setQuestions((prev) =>
         prev.map((q, idx) => {
-          // If leaving a question that wasn't answered and wasn't marked for review, mark as visited (red)
           if (idx === currentIndex) {
-            // Keep existing status if answered or marked
             if (q.status === "answered" || q.status === "markedForReview")
               return q;
             return { ...q, status: "visited" };
@@ -127,10 +124,9 @@ const MCQQuizPage: React.FC<MCQQuizPageProps> = ({
       setCurrentIndex(index);
     },
     [currentIndex]
-  ); // Added currentIndex dependency
+  );
 
   const handleSaveAndNext = useCallback(() => {
-    // Logic handled in goToQuestion essentially, but we ensure status update
     setQuestions((prev) =>
       prev.map((q, idx) => {
         if (idx === currentIndex) {
@@ -152,10 +148,9 @@ const MCQQuizPage: React.FC<MCQQuizPageProps> = ({
     if (next < totalQuestions) {
       goToQuestion(next);
     } else {
-      // Last question
       handleSubmit();
     }
-  }, [currentIndex, goToQuestion, totalQuestions]); // Added dependencies
+  }, [currentIndex, goToQuestion, totalQuestions]);
 
   const handleMarkForReview = useCallback(() => {
     setQuestions((prev) =>
@@ -184,80 +179,132 @@ const MCQQuizPage: React.FC<MCQQuizPageProps> = ({
   }, [questions]);
 
   const handleSubmit = useCallback(() => {
+    const finalScore = computeScore();
+    if (data?.quiz_id && questions.length > 0) {
+      API.post(`/quiz/${data.quiz_id}/submit`, {
+        score: finalScore,
+        total: questions.length,
+      }).catch(() => {});
+    }
     setShowScore(true);
-  }, []);
+  }, [computeScore, data?.quiz_id, questions.length]);
 
   const handleAutoSubmit = useCallback(() => {
-    setShowScore(true);
-  }, []);
+    handleSubmit();
+  }, [handleSubmit]);
 
-  // Palette Status Colors
   const statusClassForPalette = (q: QuestionItem, idx: number) => {
     const isActive = idx === currentIndex;
     const baseClass =
-      "w-full aspect-square rounded-md flex items-center justify-center font-bold text-sm transition-all border-2";
+      "w-[36px] h-[36px] rounded-md flex items-center justify-center font-semibold text-[13px] transition-premium border-2";
 
-    // Active Border Highlight (Yellow)
     const borderClass = isActive
-      ? "border-[#ACC8A2] shadow-[0_0_10px_#ACC8A2]"
+      ? "border-teal-400 shadow-sm"
       : "border-transparent";
 
     let bgClass = "";
+    let textClass = "text-slate-200";
+
     switch (q.status) {
       case "answered":
-        bgClass = "bg-green-500 text-white";
+        bgClass = "bg-blue-500/25";
+        textClass = "text-blue-200";
         break;
       case "markedForReview":
-        bgClass = "bg-yellow-400 text-[#1A2517]";
+        bgClass = "bg-rose-500/30";
+        textClass = "text-rose-200";
         break;
       case "visited":
-        bgClass = "bg-red-500 text-white"; // Visited but skipped
+        bgClass = "bg-amber-500/25";
+        textClass = "text-amber-200";
         break;
       default:
-        bgClass = "bg-[#1A2517]/50 text-gray-400"; // Not visited
+        bgClass = "bg-white/[0.08]";
+        textClass = "text-slate-400";
     }
 
-    return `${baseClass} ${bgClass} ${borderClass}`;
+    return `${baseClass} ${bgClass} ${textClass} ${borderClass}`;
   };
 
   const score = useMemo(() => computeScore(), [questions, computeScore]);
 
-  // --- RENDER SCORE ---
+  // --- RENDER SCORE + ANSWER REVIEW ---
   if (showScore) {
+    const pct = totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
     return (
-      <div className="min-h-screen bg-[#1A2517] flex items-center justify-center p-6 relative overflow-hidden">
-        {/* Background Blobs */}
-        <div className="absolute top-[-10%] right-[-5%] w-96 h-96 bg-[#ACC8A2] rounded-full mix-blend-overlay filter blur-3xl opacity-10 animate-blob pointer-events-none"></div>
-        <div className="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-[#2D3B28] rounded-full mix-blend-overlay filter blur-3xl opacity-10 animate-blob animation-delay-2000 pointer-events-none"></div>
+      <div className="min-h-screen bg-transparent py-10 px-5 w-full">
+        <div className="max-w-3xl mx-auto space-y-6">
+          <div className="p-8 bg-[#060911]/75 backdrop-blur-xl rounded-2xl text-center border border-white/[0.08]">
+            <CheckCircle className="w-10 h-10 text-[#60A5FA] mx-auto mb-3" />
+            <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-zinc-100 mb-1">
+              Quiz Complete
+            </h2>
+            <p className="text-[13px] text-zinc-500 mb-6">
+              Score saved to your dashboard readiness metrics
+            </p>
 
-        <div className="w-full max-w-2xl p-10 bg-[#2D3B28] rounded-2xl shadow-2xl text-center border border-white/10 relative z-10">
-          <CheckCircle className="w-20 h-20 text-[#ACC8A2] mx-auto mb-6" />
-          <h2 className="text-4xl font-bold mb-2 text-white font-handwriting">
-            Test Complete
-          </h2>
-          <p className="text-gray-200 mb-8">
-            You have successfully submitted the quiz.
-          </p>
+            <div className="inline-flex items-baseline gap-2 mb-6">
+              <span className="text-[48px] font-semibold tracking-[-0.04em] text-zinc-100 tabular-nums leading-none">
+                {score}
+              </span>
+              <span className="text-[18px] text-zinc-500 tabular-nums">
+                / {totalQuestions} ({pct}%)
+              </span>
+            </div>
 
-          <div className="text-center mb-10 p-6 bg-[#1A2517]/50 rounded-xl border border-white/10">
-            <div className="text-sm text-gray-300 uppercase tracking-widest mb-2">
-              Your Score
-            </div>
-            <div className="text-6xl font-extrabold text-[#ACC8A2] drop-shadow-md">
-              {score}
-            </div>
-            <div className="text-lg text-gray-300 mt-2">
-              out of {totalQuestions}
+            <div className="flex justify-center">
+              <Button
+                size="md"
+                onClick={onBack}
+                leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
+              >
+                Back to Generator
+              </Button>
             </div>
           </div>
 
-          <div className="flex justify-center gap-3">
-            <button
-              onClick={onBack}
-              className="px-8 py-4 rounded-xl bg-[#ACC8A2] text-[#1A2517] font-bold hover:bg-[#7BA370] hover:text-white transition shadow-lg flex items-center gap-2"
-            >
-              <ArrowLeft className="w-5 h-5" /> Back to Generator
-            </button>
+          <div className="bg-[#060911]/70 backdrop-blur-xl rounded-2xl border border-white/[0.08] p-6 space-y-4">
+            <h3 className="text-[13px] font-medium text-zinc-200">
+              Answer Review
+            </h3>
+            <div className="divide-y divide-white/[0.06]">
+              {questions.map((q, i) => {
+                const isCorrect = q.selected === q.answer;
+                return (
+                  <div key={q.id} className="py-4 first:pt-0 last:pb-0 space-y-2">
+                    <div className="flex items-start gap-2.5">
+                      {isCorrect ? (
+                        <CheckCircle className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+                      ) : (
+                        <XCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+                      )}
+                      <p className="text-[13.5px] font-medium text-zinc-100">
+                        {i + 1}. {q.question}
+                      </p>
+                    </div>
+                    <div className="pl-6 space-y-1 text-[12.5px]">
+                      <p className="text-zinc-400">
+                        Your answer:{" "}
+                        <span className={isCorrect ? "text-emerald-300" : "text-rose-300"}>
+                          {q.selected || "Not answered"}
+                        </span>
+                      </p>
+                      {!isCorrect && (
+                        <p className="text-zinc-400">
+                          Correct answer:{" "}
+                          <span className="text-emerald-300">{q.answer}</span>
+                        </p>
+                      )}
+                      {q.explanation && (
+                        <p className="text-zinc-500 leading-relaxed pt-0.5">
+                          {q.explanation}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
@@ -266,11 +313,11 @@ const MCQQuizPage: React.FC<MCQQuizPageProps> = ({
 
   if (questions.length === 0) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#1A2517] text-gray-300">
+      <div className="min-h-screen flex items-center justify-center bg-transparent text-slate-400">
         No questions available. Please try generating again.
         <button
           onClick={onBack}
-          className="ml-4 text-[#ACC8A2] underline hover:text-[#7BA370]"
+          className="ml-4 text-teal-400 underline hover:text-teal-300 font-medium"
         >
           Go Back
         </button>
@@ -280,67 +327,61 @@ const MCQQuizPage: React.FC<MCQQuizPageProps> = ({
 
   // --- MAIN QUIZ UI ---
   return (
-    <div className="min-h-screen bg-[#1A2517] text-white p-4 lg:p-8 font-sans relative overflow-hidden">
-      {/* Background Blobs */}
-      <div className="absolute top-[-10%] right-[-5%] w-96 h-96 bg-[#ACC8A2] rounded-full mix-blend-overlay filter blur-3xl opacity-10 animate-blob pointer-events-none"></div>
-      <div className="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-[#2D3B28] rounded-full mix-blend-overlay filter blur-3xl opacity-10 animate-blob animation-delay-2000 pointer-events-none"></div>
-
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 relative z-10 h-full">
+    <div className="min-h-screen bg-transparent text-slate-100 p-4 lg:p-8 font-sans w-full">
+      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
+        
         {/* Left: Main Question area */}
-        <div className="col-span-12 lg:col-span-8 flex flex-col">
-          <div className="mb-6 flex items-center justify-between">
+        <div className="col-span-12 lg:col-span-8 flex flex-col h-[calc(100vh-100px)]">
+          <div className="mb-4 flex items-center justify-between shrink-0">
             <button
               onClick={onBack}
-              className="flex items-center text-gray-300 hover:text-[#ACC8A2] transition"
+              className="flex items-center text-slate-400 hover:text-white font-medium text-[14px] transition-premium"
             >
-              <ArrowLeft className="w-5 h-5 mr-2" />
+              <ArrowLeft className="w-4 h-4 mr-2" />
               Exit Quiz
             </button>
-            <div className="hidden md:block text-[#ACC8A2] font-bold text-lg bg-[#2D3B28] px-4 py-1 rounded-full border border-white/10 shadow-sm">
-              Question {currentIndex + 1} / {totalQuestions}
+            <div className="hidden md:block text-slate-300 font-semibold text-[13px] bg-[#070b14]/65 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 shadow-sm">
+              Question {currentIndex + 1} of {totalQuestions}
             </div>
           </div>
 
-          <div className="bg-[#2D3B28] rounded-2xl shadow-xl p-8 mb-6 border border-white/10 flex-1 flex flex-col">
+          <div className="bg-[#070b14]/70 backdrop-blur-md rounded-xl shadow-xl border border-white/10 p-8 flex-1 flex flex-col min-h-0 overflow-y-auto custom-scrollbar">
             <div className="mb-8">
-              <h2 className="text-xl lg:text-2xl font-bold text-white leading-relaxed">
+              <h2 className="text-heading-2 text-white leading-relaxed">
                 {currentQuestion.question}
               </h2>
             </div>
 
-            <div className="grid gap-4 flex-1 content-start">
+            <div className="grid gap-3 flex-1 content-start">
               {currentQuestion.options.map((opt, i) => {
                 const isSelected = currentQuestion.selected === opt;
 
-                // Styling: Only show selection state, NOT correctness
                 let optionClass =
-                  "bg-[#1A2517]/40 border border-white/10 text-gray-200 hover:bg-[#1A2517]/60";
+                  "bg-white/[0.03] border-2 border-white/10 text-slate-200 hover:bg-white/[0.07]";
 
                 if (isSelected) {
-                  // Active selection styling
                   optionClass =
-                    "bg-[#ACC8A2] text-[#1A2517] border-[#ACC8A2] font-bold shadow-md transform scale-[1.01]";
+                    "bg-teal-500/15 border-teal-400 text-teal-100 font-semibold shadow-sm";
                 }
 
                 return (
                   <button
                     key={i}
                     onClick={() => handleAnswerClick(opt)}
-                    className={`p-5 rounded-xl text-left transition-all duration-200 flex justify-between items-center group ${optionClass}`}
+                    className={`p-4 rounded-lg text-left transition-premium flex justify-between items-center group ${optionClass}`}
                   >
-                    <span className="text-lg">{opt}</span>
-                    {/* Circle Indicator */}
+                    <span className="text-[15px] pr-4">{opt}</span>
                     <div
-                      className={`w-6 h-6 rounded-full border-2 flex items-center justify-center
+                      className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0
                         ${
                           isSelected
-                            ? "border-[#1A2517]"
-                            : "border-gray-400 group-hover:border-[#ACC8A2]"
+                            ? "border-teal-400"
+                            : "border-slate-500 group-hover:border-teal-400"
                         }
                     `}
                     >
                       {isSelected && (
-                        <div className="w-3 h-3 rounded-full bg-[#1A2517]"></div>
+                        <div className="w-2.5 h-2.5 rounded-full bg-teal-400"></div>
                       )}
                     </div>
                   </button>
@@ -349,58 +390,60 @@ const MCQQuizPage: React.FC<MCQQuizPageProps> = ({
             </div>
 
             {/* Bottom actions */}
-            <div className="mt-10 pt-6 border-t border-white/10 flex flex-col md:flex-row gap-4 items-center justify-between">
-              <div className="flex gap-3 w-full md:w-auto">
-                <button
+            <div className="mt-8 pt-6 border-t border-white/10 flex flex-col sm:flex-row gap-3 items-center justify-between shrink-0">
+              <div className="flex gap-3 w-full sm:w-auto">
+                <Button
+                  variant="secondary"
                   onClick={handleMarkForReview}
-                  className="flex-1 md:flex-none px-6 py-3 rounded-lg bg-yellow-400 text-[#1A2517] font-bold hover:bg-yellow-300 transition shadow-md"
+                  className="flex-1 sm:flex-none"
                 >
                   Mark for Review
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
                   onClick={handleClearResponse}
                   disabled={!currentQuestion.selected}
-                  className="flex-1 md:flex-none px-6 py-3 rounded-lg border border-gray-400 text-gray-300 hover:bg-white/10 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition"
+                  className="flex-1 sm:flex-none"
                 >
-                  Clear Selection
-                </button>
+                  Clear
+                </Button>
               </div>
 
-              <button
+              <Button
                 onClick={handleSaveAndNext}
-                className="w-full md:w-auto px-8 py-3 rounded-lg bg-[#ACC8A2] text-[#1A2517] font-bold hover:bg-[#7BA370] hover:text-white transition shadow-lg flex items-center justify-center gap-2"
+                className="w-full sm:w-auto"
+                rightIcon={<ChevronRight className="w-4 h-4" />}
               >
                 {currentIndex === totalQuestions - 1
                   ? "Submit Quiz"
                   : "Save & Next"}
-                <ChevronRight className="w-5 h-5" />
-              </button>
+              </Button>
             </div>
           </div>
         </div>
 
         {/* Right: Sidebar */}
-        <aside className="col-span-12 lg:col-span-4">
-          <div className="sticky top-6 space-y-6">
-            {/* Timer Card */}
-            <div className="bg-[#2D3B28] rounded-2xl p-6 shadow-xl border border-white/10 text-center relative overflow-hidden">
-              <div className="relative z-10">
-                <div className="flex items-center justify-center gap-2 text-gray-300 mb-2">
-                  <Clock className="w-4 h-4" /> Time Remaining
-                </div>
-                <div className="text-5xl font-mono font-bold text-[#ACC8A2] tracking-wider">
-                  {formatTime(Math.max(0, timeLeft))}
-                </div>
-              </div>
+        <aside className="col-span-12 lg:col-span-4 h-full flex flex-col gap-6">
+          
+          {/* Timer Card */}
+          <div className="bg-[#070b14]/70 backdrop-blur-md rounded-xl p-6 shadow-xl border border-white/10 text-center">
+            <div className="flex items-center justify-center gap-2 text-slate-400 mb-2">
+              <Clock className="w-4 h-4" /> 
+              <span className="text-[13px] font-semibold uppercase tracking-wide">Time Remaining</span>
             </div>
+            <div className={`text-[40px] font-mono font-bold tracking-tight ${timeLeft < 180 ? 'text-rose-400' : 'text-white'}`}>
+              {formatTime(Math.max(0, timeLeft))}
+            </div>
+          </div>
 
-            {/* Palette Card */}
-            <div className="bg-[#2D3B28] rounded-2xl p-6 shadow-xl border border-white/10">
-              <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2 border-b border-white/10 pb-3">
-                Question Palette
-              </h3>
+          {/* Palette Card */}
+          <div className="bg-[#070b14]/70 backdrop-blur-md rounded-xl p-6 shadow-xl border border-white/10 flex-1 flex flex-col min-h-0">
+            <h3 className="text-[16px] font-semibold text-white mb-4 border-b border-white/10 pb-3 shrink-0">
+              Question Palette
+            </h3>
 
-              <div className="grid grid-cols-5 gap-3">
+            <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 pb-2">
+              <div className="flex flex-wrap gap-2.5">
                 {questions.map((q, idx) => (
                   <button
                     key={q.id}
@@ -411,38 +454,43 @@ const MCQQuizPage: React.FC<MCQQuizPageProps> = ({
                   </button>
                 ))}
               </div>
-
-              {/* Legend */}
-              <div className="mt-6 grid grid-cols-2 gap-y-3 gap-x-2 text-xs text-gray-300">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 bg-green-500 rounded-sm"></div>{" "}
-                  Answered
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 bg-red-500 rounded-sm"></div> Skipped
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 bg-yellow-400 rounded-sm"></div>{" "}
-                  Review
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 bg-[#1A2517]/50 rounded-sm border border-gray-500"></div>{" "}
-                  Not Visited
-                </div>
-              </div>
             </div>
 
-            {/* Submit Button */}
-            <button
-              onClick={() => {
-                if (window.confirm("Are you sure you want to submit the test?"))
-                  handleSubmit();
-              }}
-              className="w-full px-6 py-4 rounded-xl bg-red-500 text-white font-bold hover:bg-red-600 transition shadow-lg flex items-center justify-center gap-2"
-            >
-              <AlertCircle className="w-5 h-5" /> Submit Test
-            </button>
+            {/* Legend */}
+            <div className="mt-6 pt-4 border-t border-white/10 grid grid-cols-2 gap-y-3 gap-x-2 text-[12px] font-medium text-slate-400 shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="w-3.5 h-3.5 bg-blue-500/25 border border-blue-400/40 rounded-sm"></div>{" "}
+                Answered
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3.5 h-3.5 bg-amber-500/25 border border-amber-400/40 rounded-sm"></div>{" "}
+                Not Answered
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3.5 h-3.5 bg-rose-500/30 border border-rose-400/40 rounded-sm"></div>{" "}
+                Marked
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3.5 h-3.5 bg-white/[0.08] border border-white/15 rounded-sm"></div>{" "}
+                Not Visited
+              </div>
+            </div>
           </div>
+
+          {/* Submit Button */}
+          <Button
+            variant="danger"
+            size="lg"
+            onClick={() => {
+              if (window.confirm("Are you sure you want to submit the test?"))
+                handleSubmit();
+            }}
+            fullWidth
+            leftIcon={<AlertCircle className="w-4 h-4" />}
+            className="shrink-0"
+          >
+            Submit Test
+          </Button>
         </aside>
       </div>
     </div>

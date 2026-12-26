@@ -32,7 +32,8 @@ class LoginResponse(Token):
 class Quiz_input(BaseModel):
     parsed_doc: str
     user_prompt: str
-    # choice: Literal["mcq", "code"]
+    num_questions: int = Field(default=10, ge=3, le=20)
+    difficulty: str = Field(default="Medium")
 
 class QuizQuestion(BaseModel):
     question: str 
@@ -42,12 +43,19 @@ class QuizQuestion(BaseModel):
     User_response: str = Field("", alias="User_response")
 
 class QuizOutput(BaseModel):
-    quiz: List[QuizQuestion] = Field(..., description="A list of 10 generated MCQ questions.")
+    quiz_id: Optional[int] = None
+    quiz: List[QuizQuestion] = Field(..., description="A list of generated MCQ questions.")
+
+class QuizSubmitRequest(BaseModel):
+    score: int = Field(..., ge=0)
+    total: int = Field(..., ge=1)
 
 class IngestRequest(BaseModel):
     parsed_doc: str = Field(..., description="The main document content to embed")
     user_prompt: Optional[str] = None
     id: Optional[str] = None
+    num_questions: int = Field(default=10, ge=3, le=20)
+    difficulty: str = Field(default="Medium")
 
 
 class ChatMessage(BaseModel):

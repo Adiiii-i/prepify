@@ -1,20 +1,23 @@
 import dayjs from "dayjs";
 
-export const generateYearlyStreakData = () => {
+export const generateYearlyStreakData = (activityCounts: Record<string, number> = {}) => {
   const today = dayjs();
+  const startDay = today.subtract(364, "day");
+  
   const days = [];
 
   for (let i = 0; i < 365; i++) {
-    const date = today.subtract(i, "day");
+    const date = startDay.add(i, "day");
+    const dateStr = date.format("YYYY-MM-DD");
 
     days.push({
-      date: date.format("YYYY-MM-DD"),
-      count: Math.floor(Math.random() * 4), // 0–3 activity
+      date: dateStr,
+      count: activityCounts[dateStr] || 0,
       weekday: date.day(),
-      week: Math.floor(i / 7),
+      week: Math.floor((i + startDay.day()) / 7),
       month: date.format("MMM"),
     });
   }
 
-  return days.reverse();
+  return days;
 };

@@ -52,8 +52,8 @@ export const Spotlight = ({ parentRef, className }: SpotlightProps) => {
       >
         <defs>
           <radialGradient id="spot" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="white" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="white" stopOpacity="0" />
+            <stop offset="0%" stopColor="#0891B2" stopOpacity="0.25" />
+            <stop offset="100%" stopColor="#0891B2" stopOpacity="0" />
           </radialGradient>
         </defs>
 

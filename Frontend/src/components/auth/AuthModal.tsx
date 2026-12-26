@@ -1,5 +1,3 @@
-// src/components/AuthModal.tsx
-
 import React from 'react';
 import { X } from 'lucide-react';
 
@@ -13,22 +11,20 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, children }) => {
   if (!isOpen) return null;
 
   return (
-    // Backdrop/Overlay: Fixed position, full screen, dark, and translucent
     <div 
-      className="fixed inset-0 z-[100] bg-black bg-opacity-80 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300"
-      onClick={onClose} // Close the modal when clicking outside
+      className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in-up"
+      onClick={onClose}
     >
-      {/* Modal Content Container: Prevent closing when clicking on the form itself */}
       <div 
-        className="relative w-full max-w-md bg-slate-900 border border-blue-500/30 rounded-xl shadow-2xl animate-fade-in-up" 
+        className="relative w-full max-w-[440px] bg-[#070b14]/90 backdrop-blur-xl border border-white/15 rounded-xl shadow-2xl shadow-black/60" 
         onClick={(e) => e.stopPropagation()} 
       >
         {/* Close Button */}
         <button 
-          className="absolute top-4 right-4 p-2 text-gray-400 hover:text-blue-400 transition-colors z-10"
+          className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-md transition-premium z-10"
           onClick={onClose}
         >
-          <X className="w-6 h-6" />
+          <X className="w-5 h-5" />
         </button>
         
         {/* Children (SignIn or SignUp content) */}

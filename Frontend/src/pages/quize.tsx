@@ -4,15 +4,17 @@ import {
   ListChecks,
   Upload,
   X,
-  Loader2,
   Clock,
   FileText,
-  ChevronRight,
   Brain,
+  Send
 } from "lucide-react";
 import MCQQuizPage from "../components/quize/mcq";
 import API from "../api/api";
 import * as pdfjsLib from "pdfjs-dist";
+import Button from "../components/ui/Button";
+import { Textarea } from "../components/ui/Input";
+import Card, { CardHeader } from "../components/ui/card";
 
 // Initialize PDF worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
@@ -29,11 +31,34 @@ const ResumeGeneratedQuize: React.FC = () => {
   // Configuration State
   const [customPrompt, setCustomPrompt] = useState("");
   const [duration, setDuration] = useState(15);
+  const [numQuestions, setNumQuestions] = useState(10);
+  const [difficulty, setDifficulty] = useState("Medium");
   const [quizData, setQuizData] = useState(null);
 
   const resumeInputRef = useRef<HTMLInputElement>(null);
   const notesInputRef = useRef<HTMLInputElement>(null);
   const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
+  const getProgress = () => {
+    if (!uploadedFile) {
+      return {
+        step: "Step 1 of 3: Select Quiz Source",
+        percent: "w-[33%]"
+      };
+    }
+    if (!quizType) {
+      return {
+        step: "Step 2 of 3: Choose Output Type",
+        percent: "w-[66%]"
+      };
+    }
+    return {
+      step: "Step 3 of 3: Customize & Generate",
+      percent: "w-full"
+    };
+  };
+
+  const progress = getProgress();
 
   const handleFileUpload = (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -93,7 +118,6 @@ const ResumeGeneratedQuize: React.FC = () => {
     setFileError(null);
 
     try {
-      console.log("Extracting text from PDF...");
       const extractedText = await extractTextFromPDF(fileObject);
 
       if (!extractedText.trim()) {
@@ -106,13 +130,13 @@ const ResumeGeneratedQuize: React.FC = () => {
         parsed_doc: extractedText.trim(),
         user_prompt:
           customPrompt.trim() || "Generate a quiz based on this content.",
+        num_questions: numQuestions,
+        difficulty,
       };
 
       const endpoint = uploadType === "notes" ? "/quiz/notes" : "/quiz/resume";
-
-      console.log(`Sending to ${endpoint}...`);
-
       const response = await API.post(endpoint, payload);
+      
       setQuizData(response.data);
       setShowQuiz(true);
     } catch (error: any) {
@@ -151,250 +175,270 @@ const ResumeGeneratedQuize: React.FC = () => {
 
   // ---- UI COMPONENTS ----
 
-  const OutputTypeOption = ({ icon, title, desc, value }: any) => (
-    <div
-      onClick={() => setQuizType(value)}
-      className={`p-3 rounded-xl border-2 transition-all cursor-pointer flex flex-col gap-2 group h-full
-        ${
-          quizType === value
-            ? "bg-[#2D3B28] border-[#ACC8A2] shadow-lg transform scale-[1.01]"
-            : "bg-[#2D3B28]/50 border-transparent hover:bg-[#2D3B28] hover:border-[#7BA370]/50"
-        }
-      `}
-    >
-      <div className="flex items-center gap-3">
-        <div
-          className={`p-1.5 rounded-lg ${
-            quizType === value
-              ? "bg-[#ACC8A2] text-[#1A2517]"
-              : "bg-[#1A2517]/50 text-[#ACC8A2]"
-          }`}
-        >
-          {icon}
+  const OutputTypeOption = ({ icon, title, desc, value }: any) => {
+    const isSelected = quizType === value;
+    return (
+      <div
+        onClick={() => setQuizType(value)}
+        className={`p-4 rounded-xl border transition-premium cursor-pointer flex flex-col gap-2.5 group h-full
+          ${
+            isSelected
+              ? "bg-white/[0.06] border-[#60A5FA]/50"
+              : "bg-white/[0.02] border-white/[0.08] hover:border-white/[0.16]"
+          }
+        `}
+      >
+        <div className="flex items-center gap-3">
+          <div
+            className={`p-1.5 rounded-lg border ${
+              isSelected
+                ? "bg-[#60A5FA]/15 border-[#60A5FA]/30 text-[#60A5FA]"
+                : "bg-white/[0.04] border-white/[0.08] text-zinc-400"
+            }`}
+          >
+            {icon}
+          </div>
+          <h4 className="text-[13px] font-medium text-zinc-100">
+            {title}
+          </h4>
         </div>
-        <h4
-          className={`text-sm font-bold ${
-            quizType === value
-              ? "text-[#ACC8A2]"
-              : "text-white group-hover:text-[#ACC8A2]"
-          }`}
-        >
-          {title}
-        </h4>
+        <p className="text-[12.5px] leading-relaxed text-zinc-400">{desc}</p>
       </div>
-      <p className="text-gray-300 text-xs leading-relaxed">{desc}</p>
-    </div>
-  );
+    );
+  };
 
   return (
-    // FIXED: h-screen + overflow-hidden to fix double scrollbars.
-    <div className="w-full h-screen bg-[#1A2517] text-white relative font-sans overflow-hidden flex flex-col">
-      {/* Background Blobs */}
-      <div className="absolute top-[-10%] right-[-5%] w-96 h-96 bg-[#ACC8A2] rounded-full mix-blend-overlay filter blur-3xl opacity-10 animate-blob pointer-events-none"></div>
-      <div className="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-[#2D3B28] rounded-full mix-blend-overlay filter blur-3xl opacity-10 animate-blob animation-delay-2000 pointer-events-none"></div>
+    <div className="w-full min-h-screen bg-transparent text-slate-100 font-sans flex flex-col items-center p-6 lg:p-8">
+      <div className="max-w-5xl w-full flex flex-col gap-6">
+        
+        {/* Header */}
+        <div className="mb-1 shrink-0">
+          <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-zinc-100">
+            Quiz Generator
+          </h1>
+          <p className="text-[13px] text-zinc-500 mt-0.5">
+            Generate multiple-choice assessments from your resume or notes
+          </p>
+        </div>
 
-      {/* Main Content Wrapper - Added 'pt-6' to fix header cut-off */}
-      <div className="flex-1 overflow-y-auto p-4 lg:p-6 pt-8 lg:pt-12 w-full z-10 flex flex-col items-center">
-        <div className="max-w-6xl w-full flex flex-col h-full">
-          {/* Header - Compacted margins */}
-          <div className="text-center mb-6 shrink-0 mt-2">
-            <h1 className="text-3xl font-bold mb-2 font-handwriting drop-shadow-md">
-              Smart AI-Powered Quiz Generator
-            </h1>
-            <div className="flex items-center justify-center gap-2 text-[#ACC8A2] text-sm">
-              <Brain className="w-5 h-5" />
-              <span className="font-semibold tracking-wide">
-                Generate Quizzes from Resumes or Notes
-              </span>
-            </div>
+        {/* Progress Indicator */}
+        <div className="w-full shrink-0 bg-[#060911]/65 backdrop-blur-xl border border-white/[0.08] rounded-xl px-4 py-3">
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-[12px] font-medium text-zinc-400">
+              {progress.step}
+            </span>
+          </div>
+          <div className="w-full h-1 bg-white/[0.06] rounded-full overflow-hidden">
+            <div className={`h-full bg-[#60A5FA] transition-all duration-300 ${progress.percent}`}></div>
+          </div>
+        </div>
+
+        {/* Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          
+          {/* LEFT COLUMN */}
+          <div className="lg:col-span-7 flex flex-col gap-6">
+            
+            {/* 1. Source Card */}
+            <Card elevation={1}>
+              <CardHeader 
+                title="1. Select Quiz Source" 
+                icon={<FileSpreadsheet size={18} />} 
+              />
+
+              <div className="space-y-4">
+                <p className="text-body text-slate-400">
+                  Upload your material (Max 10MB PDF).
+                </p>
+
+                <div className="flex gap-4">
+                  <Button
+                    variant={uploadType === "resume" ? "primary" : "secondary"}
+                    onClick={handleResumeClick}
+                    fullWidth
+                    leftIcon={<Upload className="w-4 h-4" />}
+                  >
+                    Resume
+                  </Button>
+                  <Button
+                    variant={uploadType === "notes" ? "primary" : "secondary"}
+                    onClick={handleNotesClick}
+                    fullWidth
+                    leftIcon={<Upload className="w-4 h-4" />}
+                  >
+                    Notes
+                  </Button>
+                </div>
+
+                <input
+                  ref={resumeInputRef}
+                  type="file"
+                  accept=".pdf"
+                  onChange={(e) => handleFileUpload(e, "resume")}
+                  className="hidden"
+                />
+                <input
+                  ref={notesInputRef}
+                  type="file"
+                  accept=".pdf"
+                  onChange={(e) => handleFileUpload(e, "notes")}
+                  className="hidden"
+                />
+
+                {fileError && (
+                  <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-md text-rose-300 text-[13px]">
+                    {fileError}
+                  </div>
+                )}
+
+                {uploadedFile && (
+                  <div className="p-3 bg-teal-500/10 border border-teal-500/30 rounded-md flex items-center justify-between">
+                    <div className="overflow-hidden">
+                      <p className="text-teal-300 font-semibold text-[12px] mb-0.5">
+                        File Uploaded
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <FileText className="w-4 h-4 text-teal-400 shrink-0" />
+                        <span className="text-teal-100 text-[14px] font-medium truncate">
+                          {uploadedFile}
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      onClick={clearUpload}
+                      className="text-teal-400 hover:text-white hover:bg-teal-500/20 p-1.5 rounded-md transition-premium shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </Card>
+
+            {/* 2. Output Type Selection */}
+            <Card elevation={1}>
+              <CardHeader 
+                title="2. Choose Output Type" 
+                icon={<ListChecks size={18} />} 
+              />
+              <div className="grid grid-cols-1">
+                <OutputTypeOption
+                  value="mcq"
+                  icon={<ListChecks className="w-5 h-5" />}
+                  title="Multiple Choice Quiz (MCQ)"
+                  desc="Generate a standardized multiple-choice assessment based on the document's contents."
+                />
+              </div>
+            </Card>
           </div>
 
-          {/* Content Grid - Compacted spacing */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start flex-1">
-            {/* LEFT COLUMN */}
-            <div className="lg:col-span-7 flex flex-col gap-5">
-              {/* 1. Source Card - Compact Padding (p-5) */}
-              <div className="bg-[#2D3B28] rounded-2xl shadow-xl border border-white/10 p-5">
-                <div className="flex items-center gap-3 mb-3 border-b border-white/10 pb-3">
-                  <FileSpreadsheet className="w-5 h-5 text-[#ACC8A2]" />
-                  <h3 className="text-lg font-bold text-white">
-                    1. Select Quiz Source
-                  </h3>
-                </div>
+          {/* RIGHT COLUMN: Configuration */}
+          <div className="lg:col-span-5 flex flex-col h-full">
+            <Card elevation={1} className="h-full flex flex-col">
+              <CardHeader 
+                title="3. Configure" 
+                icon={<Clock size={18} />} 
+              />
 
-                <div className="space-y-3">
-                  <p className="text-gray-200 text-xs">
-                    Upload your material (Max 10MB PDF).
-                  </p>
-
-                  <div className="flex gap-3">
-                    <button
-                      onClick={handleResumeClick}
-                      className={`flex-1 py-2.5 px-4 rounded-xl font-bold transition flex items-center justify-center gap-2 shadow-md text-sm
-                        ${
-                          uploadType === "resume"
-                            ? "bg-[#ACC8A2] text-[#1A2517] ring-2 ring-white"
-                            : "bg-[#1A2517] text-white hover:bg-[#7BA370]"
-                        }`}
-                    >
-                      <Upload className="w-4 h-4" />
-                      Resume
-                    </button>
-
-                    <button
-                      onClick={handleNotesClick}
-                      className={`flex-1 py-2.5 px-4 rounded-xl font-bold transition flex items-center justify-center gap-2 shadow-md text-sm
-                        ${
-                          uploadType === "notes"
-                            ? "bg-[#ACC8A2] text-[#1A2517] ring-2 ring-white"
-                            : "bg-[#1A2517] text-white hover:bg-[#7BA370]"
-                        }`}
-                    >
-                      <Upload className="w-4 h-4" />
-                      Notes
-                    </button>
-                  </div>
-
-                  <input
-                    ref={resumeInputRef}
-                    type="file"
-                    accept=".pdf"
-                    onChange={(e) => handleFileUpload(e, "resume")}
-                    className="hidden"
-                  />
-                  <input
-                    ref={notesInputRef}
-                    type="file"
-                    accept=".pdf"
-                    onChange={(e) => handleFileUpload(e, "notes")}
-                    className="hidden"
-                  />
-
-                  {fileError && (
-                    <div className="p-3 bg-red-500/20 border border-red-500/50 rounded-lg text-red-200 text-xs">
-                      {fileError}
-                    </div>
-                  )}
-
-                  {uploadedFile && (
-                    <div className="p-3 bg-[#1A2517]/50 border border-[#ACC8A2]/50 rounded-lg flex items-center justify-between">
-                      <div className="overflow-hidden">
-                        <p className="text-[#ACC8A2] font-semibold text-xs">
-                          File Uploaded
-                        </p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <FileText className="w-3 h-3 text-gray-300" />
-                          <span className="text-white text-xs truncate block">
-                            {uploadedFile}
-                          </span>
-                        </div>
-                      </div>
-                      <button
-                        onClick={clearUpload}
-                        className="text-gray-400 hover:text-white p-1 shrink-0"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* 2. Output Type Selection */}
-              <div className="bg-[#2D3B28] rounded-2xl shadow-xl border border-white/10 p-5">
-                <div className="flex items-center gap-3 mb-3 border-b border-white/10 pb-3">
-                  <ListChecks className="w-5 h-5 text-[#ACC8A2]" />
-                  <h3 className="text-lg font-bold text-white">
-                    2. Choose Output Type
-                  </h3>
-                </div>
-
-                <div className="grid grid-cols-1">
-                  <OutputTypeOption
-                    value="mcq"
-                    icon={<ListChecks className="w-5 h-5" />}
-                    title="Multiple Choice Quiz (MCQ)"
-                    desc="Generate a standardized multiple-choice assessment."
+              <div className="flex-1 flex flex-col gap-6">
+                
+                {/* Custom Prompt */}
+                <div className="flex-1 flex flex-col min-h-0">
+                  <Textarea
+                    label="Custom Instructions (Optional)"
+                    value={customPrompt}
+                    onChange={(e) => setCustomPrompt(e.target.value)}
+                    placeholder="e.g., 'Focus heavily on React hooks and state management...'"
+                    className="min-h-[140px] flex-1"
                   />
                 </div>
-              </div>
-            </div>
 
-            {/* RIGHT COLUMN: Configuration */}
-            <div className="lg:col-span-5 flex flex-col h-full">
-              <div className="bg-[#2D3B28] rounded-2xl shadow-xl border border-white/10 p-5 flex flex-col h-full">
-                <div className="flex items-center gap-3 mb-3 border-b border-white/10 pb-3 shrink-0">
-                  <Clock className="w-5 h-5 text-[#ACC8A2]" />
-                  <h3 className="text-lg font-bold text-white">3. Configure</h3>
-                </div>
-
-                <div className="flex-1 flex flex-col gap-4">
-                  {/* Custom Prompt - Reduced height */}
-                  <div className="flex-1 flex flex-col min-h-0">
-                    <label className="text-[#ACC8A2] font-bold block mb-2 text-xs tracking-wide">
-                      Custom Instructions (Optional)
+                {/* Difficulty & Question Count */}
+                <div className="grid grid-cols-2 gap-3 shrink-0">
+                  <div>
+                    <label className="block text-[12px] font-medium text-zinc-400 mb-1.5">
+                      Difficulty
                     </label>
-                    <textarea
-                      value={customPrompt}
-                      onChange={(e) => setCustomPrompt(e.target.value)}
-                      placeholder="e.g., 'Focus on React hooks...'"
-                      // Reduced min-height to 100px for compactness
-                      className="w-full flex-1 p-3 rounded-lg bg-[#1A2517]/50 border-2 border-transparent focus:border-[#ACC8A2] focus:ring-0 outline-none transition text-white placeholder-gray-400 resize-none shadow-inner text-sm min-h-[100px]"
-                    ></textarea>
-                  </div>
-
-                  {/* Duration Slider */}
-                  <div className="shrink-0 pt-2">
-                    <div className="flex justify-between items-center mb-2">
-                      <label className="text-[#ACC8A2] font-bold text-xs tracking-wide">
-                        Quiz Duration
-                      </label>
-                      <span className="bg-[#1A2517] px-2 py-1 rounded-full text-white text-xs font-bold border border-white/10">
-                        {duration} min
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min="1"
-                      max="60"
-                      step="1"
-                      value={duration}
-                      onChange={(e) => setDuration(parseInt(e.target.value))}
-                      className="w-full h-1.5 bg-[#1A2517] rounded-lg appearance-none cursor-pointer accent-[#ACC8A2]"
-                    />
-                    <div className="flex justify-between text-xs text-gray-300 mt-1 font-medium">
-                      <span>5m</span>
-                      <span>30m</span>
-                      <span>60m</span>
+                    <div className="grid grid-cols-3 gap-1">
+                      {["Easy", "Medium", "Hard"].map((lvl) => (
+                        <button
+                          key={lvl}
+                          type="button"
+                          onClick={() => setDifficulty(lvl)}
+                          className={`h-8 rounded-md text-[11.5px] font-medium border transition-premium cursor-pointer ${
+                            difficulty === lvl
+                              ? "bg-[#F4F4F5] text-[#09090B] border-white"
+                              : "bg-white/[0.03] text-zinc-400 border-white/[0.08] hover:text-zinc-200"
+                          }`}
+                        >
+                          {lvl}
+                        </button>
+                      ))}
                     </div>
                   </div>
-
-                  {/* Action Button - Reduced height */}
-                  <button
-                    onClick={generateQuiz}
-                    disabled={!quizType || !fileObject || isProcessing}
-                    className={`w-full py-3.5 rounded-xl font-bold text-base flex items-center justify-center gap-3 transition-all transform hover:-translate-y-1 shadow-lg shrink-0 mt-2
-                        ${
-                          !quizType || !fileObject || isProcessing
-                            ? "bg-gray-500 text-gray-300 cursor-not-allowed opacity-50"
-                            : "bg-[#ACC8A2] text-[#1A2517] hover:bg-[#7BA370] hover:text-white"
-                        }
-                      `}
-                  >
-                    {isProcessing ? (
-                      <>
-                        <Loader2 className="animate-spin w-5 h-5" />{" "}
-                        Generating...
-                      </>
-                    ) : (
-                      <>
-                        Generate Quiz <ChevronRight className="w-5 h-5" />
-                      </>
-                    )}
-                  </button>
+                  <div>
+                    <label className="block text-[12px] font-medium text-zinc-400 mb-1.5">
+                      Questions
+                    </label>
+                    <div className="grid grid-cols-3 gap-1">
+                      {[5, 10, 15].map((cnt) => (
+                        <button
+                          key={cnt}
+                          type="button"
+                          onClick={() => setNumQuestions(cnt)}
+                          className={`h-8 rounded-md text-[11.5px] font-medium border transition-premium cursor-pointer tabular-nums ${
+                            numQuestions === cnt
+                              ? "bg-[#F4F4F5] text-[#09090B] border-white"
+                              : "bg-white/[0.03] text-zinc-400 border-white/[0.08] hover:text-zinc-200"
+                          }`}
+                        >
+                          {cnt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
+
+                {/* Duration Slider */}
+                <div className="shrink-0">
+                  <div className="flex justify-between items-center mb-3">
+                    <label className="text-[14px] font-medium text-slate-300">
+                      Quiz Duration
+                    </label>
+                    <span className="bg-white/[0.06] text-slate-200 px-2.5 py-1 rounded-md text-[13px] font-semibold border border-white/10">
+                      {duration} min
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min="1"
+                    max="60"
+                    step="1"
+                    value={duration}
+                    onChange={(e) => setDuration(parseInt(e.target.value))}
+                    className="w-full h-1.5 bg-white/[0.1] rounded-lg appearance-none cursor-pointer accent-[#60A5FA]"
+                  />
+                  <div className="flex justify-between text-[12px] text-slate-500 mt-2 font-medium">
+                    <span>5m</span>
+                    <span>30m</span>
+                    <span>60m</span>
+                  </div>
+                </div>
+
+                {/* Action Button */}
+                <Button
+                  size="lg"
+                  fullWidth
+                  onClick={generateQuiz}
+                  disabled={!quizType || !fileObject || isProcessing}
+                  isLoading={isProcessing}
+                  leftIcon={!isProcessing && <Send className="w-5 h-5" />}
+                  className="mt-2"
+                >
+                  {isProcessing ? "Generating Quiz..." : "Generate Quiz"}
+                </Button>
               </div>
-            </div>
+            </Card>
           </div>
         </div>
       </div>

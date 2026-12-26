@@ -1,14 +1,8 @@
-import { Navigate } from "react-router-dom";
-import { useAuth } from "../components/context/AuthContext";
+import React from "react";
 
+// Authentication bypassed for now
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { isAuthenticated } = useAuth();
-
-  if (!isAuthenticated) {
-    return <Navigate to="/" replace />;
-  }
-
-  return children;
+  return <>{children}</>;
 };
 
 export default ProtectedRoute;

@@ -8,11 +8,18 @@ interface Props {
   improvements: string[];
 }
 
-const ScoreCard = ({ label, value }: any) => (
-  // Updated: Transparent/Darker background for individual score items
-  <div className="p-4 text-center bg-[#1A2517]/50 border border-white/5 rounded-xl">
-    <p className="text-3xl font-bold text-[#ACC8A2]">{value}%</p>
-    <p className="text-gray-300 text-sm mt-1">{label}</p>
+const MetricBar = ({ label, value }: { label: string; value: number }) => (
+  <div className="space-y-1.5">
+    <div className="flex items-center justify-between text-[12px]">
+      <span className="text-zinc-400">{label}</span>
+      <span className="font-medium text-zinc-200 tabular-nums">{value}%</span>
+    </div>
+    <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
+      <div
+        className="h-full rounded-full bg-gradient-to-r from-[#3B82F6] to-[#60A5FA] transition-all duration-500"
+        style={{ width: `${Math.min(100, Math.max(4, value))}%` }}
+      />
+    </div>
   </div>
 );
 
@@ -24,30 +31,27 @@ const FeedbackScore: React.FC<Props> = ({
   improvements,
 }) => {
   return (
-    // Updated: Removed bg-white, using transparent container
-    <div className="w-full">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-        <ScoreCard label="Confidence" value={confidence} />
-        <ScoreCard label="Clarity" value={clarity} />
-        <ScoreCard label="Accuracy" value={accuracy} />
-        <ScoreCard label="Speed" value={speed} />
+    <div className="w-full space-y-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+        <MetricBar label="Confidence" value={confidence} />
+        <MetricBar label="Clarity" value={clarity} />
+        <MetricBar label="Accuracy" value={accuracy} />
+        <MetricBar label="Speed" value={speed} />
       </div>
 
-      <div className="bg-[#1A2517]/30 p-4 rounded-xl border border-white/5">
-        <h4 className="text-sm font-semibold text-white mb-2 uppercase tracking-wide opacity-80">
-          Suggested Improvements
-        </h4>
-        <ul className="space-y-1">
+      {improvements.length > 0 && (
+        <div className="pt-4 border-t border-white/[0.06] space-y-1.5">
+          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-500 mb-2">
+            Next Steps
+          </p>
           {improvements.map((item, i) => (
-            <li
-              key={i}
-              className="text-gray-200 text-sm flex items-start gap-2"
-            >
-              <span className="text-[#7BA370] mt-1">•</span> {item}
-            </li>
+            <p key={i} className="text-[12.5px] text-zinc-400 flex items-center gap-2">
+              <span className="h-1 w-1 rounded-full bg-[#60A5FA]/80 shrink-0" />
+              {item}
+            </p>
           ))}
-        </ul>
-      </div>
+        </div>
+      )}
     </div>
   );
 };

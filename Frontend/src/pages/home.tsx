@@ -1,19 +1,20 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import {
-  Sparkles,
   Zap,
-  Target,
-  Clock,
-  Award,
-  ChevronRight,
+  FileText,
+  Layers,
+  BarChart3,
+  MessageSquare,
+  ArrowRight,
   Menu,
   X,
 } from "lucide-react";
-import AuthModal from "../components/auth/AuthModal";
-import SignIn from "../components/auth/SignIn";
-import SignUp from "../components/auth/SignUp";
-import { SplineScene } from "../components/ui/splite";
-import { Spotlight } from "../components/ui/spotlight";
+import { HeroNeuralCore } from "../components/ui/HeroNeuralCore";
+import { AsciiHoverHeadline } from "../components/ui/AsciiHoverHeadline";
+import { BrandLogo } from "../components/ui/BrandLogo";
+import { CinematicFooter } from "../components/ui/motion-footer";
+import Button from "../components/ui/Button";
 
 interface Feature {
   icon: React.ReactNode;
@@ -27,42 +28,25 @@ interface Step {
   desc: string;
 }
 
-// ✅ UPDATED: Interface now accepts token
 interface AIInterviewPlatformProps {
   onLogin: (username: string, token: string) => void;
 }
 
-const AIInterviewPlatform: React.FC<AIInterviewPlatformProps> = ({
-  onLogin,
-}) => {
+const HERO_HEADLINE_LINES = ["Master your next", "interview with AI."];
+
+const AIInterviewPlatform: React.FC<AIInterviewPlatformProps> = () => {
+  const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
   const [scrolled, setScrolled] = useState<boolean>(false);
-  const [modalType, setModalType] = useState<"none" | "signIn" | "signUp">(
-    "none"
-  );
 
-  // Handlers for opening/closing modals
-  const openSignInModal = () => {
-    setModalType("signIn");
+  const openDashboard = () => {
     setIsMenuOpen(false);
-  };
-
-  const openSignUpModal = () => {
-    setModalType("signUp");
-    setIsMenuOpen(false);
-  };
-
-  const closeModal = () => setModalType("none");
-
-  // ✅ UPDATED: Handler now accepts and passes token
-  const handleAuthSuccess = (username: string, token: string) => {
-    closeModal();
-    onLogin(username, token);
+    navigate("/dashboard");
   };
 
   useEffect(() => {
     const handleScroll = (): void => {
-      setScrolled(window.scrollY > 50);
+      setScrolled(window.scrollY > 32);
     };
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
@@ -70,322 +54,294 @@ const AIInterviewPlatform: React.FC<AIInterviewPlatformProps> = ({
 
   const features: Feature[] = [
     {
-      icon: <Sparkles className="w-8 h-8" />,
-      title: "AI-Powered Questions",
-      description: "Dynamic questions that adapt to your skill level, role, and experience",
+      icon: <MessageSquare className="w-4 h-4" />,
+      title: "Adaptive Question Engine",
+      description:
+        "Context-aware technical and behavioral questions tailored to your role, stack, and seniority.",
     },
     {
-      icon: <Zap className="w-8 h-8" />,
-      title: "Voice-Based Interviews",
-      description: "Talk naturally with an AI interviewer — just like the real thing",
+      icon: <Zap className="w-4 h-4" />,
+      title: "Real-Time Voice Interviews",
+      description:
+        "Speak naturally with an AI hiring manager and review transcripts right after each session.",
     },
     {
-      icon: <Target className="w-8 h-8" />,
+      icon: <FileText className="w-4 h-4" />,
       title: "Smart Notes & PDF Chat",
-      description: "Upload your study material and chat with it using AI",
+      description:
+        "Upload lecture notes or documentation and query them directly with grounded citations.",
     },
     {
-      icon: <Clock className="w-8 h-8" />,
+      icon: <Layers className="w-4 h-4" />,
       title: "Resume-Based Quizzes",
-      description: "Auto-generate MCQs from your resume to find weak spots",
+      description:
+        "Generate timed multiple-choice assessments directly from your resume or study material.",
     },
     {
-      icon: <Award className="w-8 h-8" />,
-      title: "Performance Dashboard",
-      description: "Track your streaks, scores, and improvement over time",
+      icon: <BarChart3 className="w-4 h-4" />,
+      title: "Readiness Dashboard",
+      description:
+        "Monitor consistency streaks, readiness scores, and skill balance in one focused view.",
     },
   ];
 
   const steps: Step[] = [
     {
       step: "01",
-      title: "Sign Up & Upload",
-      desc: "Create your account and upload your resume or study notes",
+      title: "Upload your context",
+      desc: "Add your resume or study PDFs so every session is grounded in what you actually know.",
     },
     {
       step: "02",
-      title: "Practice & Learn",
-      desc: "Take AI mock interviews or chat with your notes",
+      title: "Run mock sessions",
+      desc: "Practice voice interviews, ask questions against your notes, or take timed MCQ sets.",
     },
     {
       step: "03",
-      title: "Review & Improve",
-      desc: "Get detailed feedback and track your progress on the dashboard",
+      title: "Track & refine",
+      desc: "Review your readiness breakdown, daily activity streak, and suggested next steps.",
     },
   ];
 
   const heroRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="w-full min-h-screen bg-gradient-to-br from-[#1A2517] to-[#2D3B28] text-white overflow-x-hidden font-opensans">
-      {/* Navigation Bar */}
+    <div className="w-full min-h-screen bg-transparent text-zinc-100 overflow-x-hidden font-sans">
+      {/* Minimal Hairline Navigation */}
       <nav
-        className={`fixed top-0 left-0 right-0 w-full z-50 transition-all duration-300 ${
+        className={`fixed top-0 left-0 right-0 w-full z-50 transition-all duration-200 ${
           scrolled
-            ? "bg-[#1A2517]/95 backdrop-blur-md shadow-xl"
-            : "bg-[#1A2517]/80 backdrop-blur-sm"
+            ? "bg-[#030509]/80 backdrop-blur-xl border-b border-white/[0.07]"
+            : "bg-transparent border-b border-transparent"
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-20">
-            {/* Logo */}
-            <div className="flex items-center space-x-3">
-              <div className="bg-gradient-to-br from-[#ACC8A2] to-[#7BA370] p-2 rounded-lg">
-                <Sparkles className="w-6 h-6 text-white" />
-              </div>
-              <span className="text-2xl font-bold bg-gradient-to-br from-[#ACC8A2] to-[#7BA370] bg-clip-text text-transparent">
-                Prepify
-              </span>
-            </div>
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-14">
+            <a href="#home" className="inline-flex items-center">
+              <BrandLogo />
+            </a>
 
             {/* Desktop Navigation */}
-            <div className="hidden lg:flex items-center space-x-8">
-              <a
-                href="#home"
-                className="text-gray-200 hover:text-[#ACC8A2] transition-colors font-medium"
+            <div className="hidden md:flex items-center gap-7">
+              {[
+                { label: "Features", href: "#features" },
+                { label: "About", href: "#about" },
+                { label: "How it works", href: "#how-it-works" },
+              ].map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  className="text-[13px] font-normal text-zinc-400 hover:text-zinc-100 transition-premium rounded-sm"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+
+            <div className="hidden md:flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  navigate("/auth");
+                }}
               >
-                Home
-              </a>
-              <a
-                href="#about"
-                className="text-gray-200 hover:text-[#ACC8A2] transition-colors font-medium"
-              >
-                About
-              </a>
-              <a
-                href="#features"
-                className="text-gray-200 hover:text-[#ACC8A2] transition-colors font-medium"
-              >
-                Features
-              </a>
-              <a
-                href="#how-it-works"
-                className="text-gray-200 hover:text-[#ACC8A2] transition-colors font-medium"
-              >
-                How It Works
-              </a>
-              <button
-                onClick={openSignInModal}
-                className="px-6 py-2.5 rounded-lg border-2 border-[#ACC8A2] text-[#ACC8A2] hover:bg-[#ACC8A2]/10 transition-all font-medium"
-              >
-                Sign In
-              </button>
-              <button
-                onClick={openSignUpModal}
-                className="px-6 py-2.5 rounded-lg bg-gradient-to-br from-[#7BA370] to-[#ACC8A2] hover:from-[#6B9360] hover:to-[#9CB892] transition-all shadow-lg shadow-[#ACC8A2]/30 font-medium"
-              >
-                Sign Up
-              </button>
+                Sign in
+              </Button>
+              <Button size="sm" onClick={openDashboard}>
+                Open app
+              </Button>
             </div>
 
             {/* Mobile Menu Button */}
             <button
-              className="lg:hidden p-2 rounded-lg hover:bg-white/10 transition-colors"
+              type="button"
+              aria-label="Toggle menu"
+              className="md:hidden p-1.5 rounded-md text-zinc-300 hover:bg-white/[0.06] transition-premium cursor-pointer"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
             >
-              {isMenuOpen ? (
-                <X className="w-6 h-6" />
-              ) : (
-                <Menu className="w-6 h-6" />
-              )}
+              {isMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
         {/* Mobile Menu */}
         {isMenuOpen && (
-          <div className="lg:hidden border-t border-white/10 bg-[#1A2517]/98 backdrop-blur-md">
-            <div className="px-4 py-4 space-y-3 max-w-7xl mx-auto">
-              <a
-                href="#home"
-                className="block py-3 px-4 rounded-lg text-gray-200 hover:bg-[#ACC8A2]/10 hover:text-[#ACC8A2] transition-all font-medium"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                Home
-              </a>
-              <a
-                href="#about"
-                className="block py-3 px-4 rounded-lg text-gray-200 hover:bg-[#ACC8A2]/10 hover:text-[#ACC8A2] transition-all font-medium"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                About
-              </a>
-              <a
-                href="#features"
-                className="block py-3 px-4 rounded-lg text-gray-200 hover:bg-[#ACC8A2]/10 hover:text-[#ACC8A2] transition-all font-medium"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                Features
-              </a>
-              <a
-                href="#how-it-works"
-                className="block py-3 px-4 rounded-lg text-gray-200 hover:bg-[#ACC8A2]/10 hover:text-[#ACC8A2] transition-all font-medium"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                How It Works
-              </a>
-              <button
-                onClick={openSignInModal}
-                className="w-full py-3 rounded-lg border-2 border-[#ACC8A2] text-[#ACC8A2] hover:bg-[#ACC8A2]/10 transition-all font-medium"
-              >
-                Sign In
-              </button>
-              <button
-                onClick={openSignUpModal}
-                className="w-full py-3 rounded-lg bg-gradient-to-br from-[#7BA370] to-[#ACC8A2] hover:from-[#6B9360] hover:to-[#9CB892] transition-all font-medium"
-              >
-                Sign Up
-              </button>
+          <div className="md:hidden border-t border-white/[0.08] bg-[#04070e]/95 backdrop-blur-xl">
+            <div className="px-5 py-4 space-y-1">
+              {[
+                { label: "Features", href: "#features" },
+                { label: "About", href: "#about" },
+                { label: "How it works", href: "#how-it-works" },
+              ].map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  className="block py-2 px-2 rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05] text-[13px] transition-premium"
+                  onClick={() => setIsMenuOpen(false)}
+                >
+                  {item.label}
+                </a>
+              ))}
+              <div className="pt-3 flex flex-col gap-2">
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    navigate("/auth");
+                  }}
+                >
+                  Sign in
+                </Button>
+                <Button fullWidth onClick={openDashboard}>
+                  Open app
+                </Button>
+              </div>
             </div>
           </div>
         )}
       </nav>
 
-      {/* Auth Modals */}
-      <AuthModal isOpen={modalType === "signIn"} onClose={closeModal}>
-        <SignIn
-          onSwitchToSignUp={openSignUpModal}
-        />
-      </AuthModal>
-
-      <AuthModal isOpen={modalType === "signUp"} onClose={closeModal}>
-        <SignUp
-          onClose={closeModal}
-          onSwitchToSignIn={openSignInModal}
-          onAuthSuccess={handleAuthSuccess}
-        />
-      </AuthModal>
-
+      {/* Main Homepage Sections (lifts cleanly to reveal CinematicFooter underneath) */}
+      <main className="relative z-10 bg-transparent rounded-b-3xl border-b border-white/[0.09] shadow-[0_30px_80px_rgba(0,0,0,0.85)]">
       {/* Hero Section */}
       <section
         ref={heroRef}
         id="home"
-        className="min-h-[calc(100vh-68px)] flex items-center pt-20 pb-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden bg-black"
+        className="min-h-screen flex items-center pt-20 pb-16 px-5 sm:px-6 lg:px-8 relative overflow-hidden bg-transparent"
       >
-        <Spotlight parentRef={heroRef} className="mix-blend-screen" />
-        <div className="max-w-7xl mx-auto w-full relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            {/* Left side */}
-            <div>
-              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold mb-6 leading-tight">
-                Master Your Next{" "}
-                <span className="block bg-gradient-to-br from-[#ACC8A2] via-[#7BA370] to-[#ACC8A2] bg-clip-text text-transparent">
-                  Interview with AI
+        <div className="max-w-6xl mx-auto w-full relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+            {/* Left Copy */}
+            <div className="lg:col-span-7 relative">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-10 -inset-y-12 -z-10 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(3,5,9,0.88)_0%,rgba(3,5,9,0.58)_55%,rgba(3,5,9,0)_100%)]"
+              />
+
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.03] px-3 py-1 mb-6">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#60A5FA]" />
+                <span className="text-[12px] font-medium text-zinc-300 tracking-[-0.01em]">
+                  AI interview workspace
                 </span>
-              </h1>
-              <p className="text-xl text-gray-300 mb-10 max-w-lg">
-                Practice with our intelligent AI interviewer, get instant
-                feedback, and land your dream job with confidence.
+              </div>
+
+              <AsciiHoverHeadline
+                lines={HERO_HEADLINE_LINES}
+                className="mb-5"
+              />
+
+              <p className="text-[15px] sm:text-[16px] font-normal text-zinc-400 leading-[1.65] max-w-[440px] mb-8">
+                Practice voice mock interviews, chat directly with your study
+                notes, and generate targeted quizzes from your resume.
               </p>
-              <button
-                onClick={openSignUpModal}
-                className="px-8 py-4 rounded-xl bg-gradient-to-br from-[#7BA370] to-[#ACC8A2] hover:from-[#6B9360] hover:to-[#9CB892] transition duration-300 shadow-xl shadow-[#ACC8A2]/30 flex items-center gap-2 text-lg font-semibold transform hover:scale-[1.03] text-[#1A2517]"
-              >
-                Get Started Free <ChevronRight className="w-5 h-5" />
-              </button>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  size="lg"
+                  onClick={openDashboard}
+                  rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                >
+                  Start free
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  onClick={() =>
+                    document
+                      .getElementById("features")
+                      ?.scrollIntoView({ behavior: "smooth" })
+                  }
+                >
+                  Explore features
+                </Button>
+              </div>
             </div>
 
-            {/* Right side - 3D Scene */}
-            <div className="h-[500px] lg:h-[600px] relative">
-              <SplineScene
-                scene="https://prod.spline.design/PyzDhpQ9E5f1E3MT/scene.splinecode"
-                className="w-full h-full"
-              />
-              {/* Bottom gradient to blend robot base into background */}
-              <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none z-10"></div>
+            {/* Right Interactive Centerpiece (watermark-free, zero corners) */}
+            <div className="lg:col-span-5 h-[320px] sm:h-[400px] lg:h-[460px] w-full relative flex items-center justify-center">
+              <HeroNeuralCore />
             </div>
           </div>
         </div>
       </section>
 
       {/* About Section */}
-      <section id="about" className="py-20 px-4 sm:px-6 lg:px-8 bg-[#1A2517]/60">
+      <section id="about" className="py-24 px-5 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-4xl sm:text-5xl font-bold mb-6">
-                About Prepify
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+            <div className="lg:col-span-7">
+              <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-500 mb-3">
+                About
+              </p>
+              <h2 className="text-[26px] sm:text-[32px] font-semibold tracking-[-0.025em] text-zinc-100 mb-5 leading-[1.15]">
+                Built for focused, realistic preparation.
               </h2>
-              <p className="text-lg text-gray-300 mb-6">
-                Prepify was built with one mission — to make interview prep
-                accessible, smart, and stress-free for every student and
-                job-seeker out there.
+              <p className="text-[15px] text-zinc-400 leading-[1.7] max-w-[560px]">
+                Prepify brings mock interviews, PDF RAG chat, and resume-aware
+                assessments into one distraction-free workspace — whether you
+                are preparing for your first placement or stepping into a senior
+                loop.
               </p>
-              <p className="text-lg text-gray-300 mb-6">
-                Whether you're a fresher stepping into your first placement
-                season or an experienced professional switching roles, Prepify
-                gives you an AI-powered coach that adapts to your skill level
-                and helps you build real confidence.
-              </p>
-              <div className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-2 h-2 bg-[#ACC8A2] rounded-full"></div>
-                  <span className="text-gray-300">
-                    Voice-based mock interviews with real-time feedback
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-2 h-2 bg-[#7BA370] rounded-full"></div>
-                  <span className="text-gray-300">
-                    Upload notes & PDFs to study smarter with AI chat
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-2 h-2 bg-[#ACC8A2] rounded-full"></div>
-                  <span className="text-gray-300">
-                    Auto-generated quizzes tailored to your resume
-                  </span>
-                </div>
-              </div>
             </div>
-            <div className="bg-gradient-to-br from-[#1A2517]/50 to-[#2D3B28]/50 rounded-2xl p-8 border border-[#ACC8A2]/20">
-              <div className="space-y-6">
-                <div className="bg-white/5 backdrop-blur-sm rounded-lg p-6">
-                  <div className="text-3xl font-bold text-[#ACC8A2] mb-2">
-                    2025
+
+            <div className="lg:col-span-5 grid grid-cols-3 lg:grid-cols-1 gap-3">
+              {[
+                { value: "2025", label: "Launched" },
+                { value: "Voice + RAG", label: "Real-time AI engine" },
+                { value: "Free", label: "To get started" },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="bg-[#060911]/65 backdrop-blur-xl rounded-xl px-4 py-3.5 border border-white/[0.08]"
+                >
+                  <div className="text-[18px] font-semibold tracking-[-0.02em] text-zinc-100">
+                    {stat.value}
                   </div>
-                  <div className="text-gray-400">Launched</div>
-                </div>
-                <div className="bg-white/5 backdrop-blur-sm rounded-lg p-6">
-                  <div className="text-3xl font-bold text-[#7BA370] mb-2">
-                    AI-First
+                  <div className="text-[12px] text-zinc-500 mt-0.5">
+                    {stat.label}
                   </div>
-                  <div className="text-gray-400">Built for the AI Era</div>
                 </div>
-                <div className="bg-white/5 backdrop-blur-sm rounded-lg p-6">
-                  <div className="text-3xl font-bold text-[#ACC8A2] mb-2">
-                    100%
-                  </div>
-                  <div className="text-gray-400">Free to Get Started</div>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
       {/* Features Section */}
-      <section id="features" className="py-20 px-4 sm:px-6 lg:px-8 bg-black">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl sm:text-5xl font-bold mb-4">
-              Why Choose Prepify?
+      <section id="features" className="py-24 px-5 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto">
+          <div className="mb-12">
+            <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-500 mb-3">
+              Capabilities
+            </p>
+            <h2 className="text-[26px] sm:text-[32px] font-semibold tracking-[-0.025em] text-zinc-100 mb-3">
+              Everything you need in one place.
             </h2>
-            <p className="text-xl text-gray-400">
-              Your all-in-one toolkit for cracking interviews and acing exams
+            <p className="text-[15px] text-zinc-400 max-w-[480px]">
+              Designed to replace scattered tabs with a single calm workflow.
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {features.map((feature: Feature, index: number) => (
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {features.map((feature, index) => (
               <div
-                key={index}
-                className="bg-gradient-to-br from-[#1A2517]/50 to-[#2D3B28]/50 backdrop-blur-sm rounded-xl p-8 border border-[#ACC8A2]/20 hover:border-[#ACC8A2]/50 transition-all duration-300 hover:transform hover:scale-105"
+                key={feature.title}
+                className={`bg-[#060911]/65 backdrop-blur-xl rounded-xl p-5 border border-white/[0.08] hover:border-white/[0.16] transition-premium ${
+                  index === 0 ? "lg:col-span-2" : ""
+                }`}
               >
-                <div className="bg-gradient-to-br from-[#ACC8A2] to-[#7BA370] w-16 h-16 rounded-lg flex items-center justify-center mb-4 shadow-lg shadow-[#ACC8A2]/30">
+                <div className="h-8 w-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-300 mb-4">
                   {feature.icon}
                 </div>
-                <h3 className="text-xl font-bold mb-3">{feature.title}</h3>
-                <p className="text-gray-400">{feature.description}</p>
+                <h3 className="text-[14px] font-medium text-zinc-100 mb-1.5 tracking-[-0.01em]">
+                  {feature.title}
+                </h3>
+                <p className="text-[13px] text-zinc-400 leading-[1.6]">
+                  {feature.description}
+                </p>
               </div>
             ))}
           </div>
@@ -393,90 +349,41 @@ const AIInterviewPlatform: React.FC<AIInterviewPlatformProps> = ({
       </section>
 
       {/* How It Works */}
-      <section
-        id="how-it-works"
-        className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-[#1A2517]/50 to-[#2D3B28]/50 rounded-2xl border border-[#ACC8A2]/15"
-      >
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl sm:text-5xl font-bold mb-4">
-              How It Works
-            </h2>
-            <p className="text-xl text-gray-400">
-              Get started in three simple steps
+      <section id="how-it-works" className="py-24 px-5 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto">
+          <div className="mb-12">
+            <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-zinc-500 mb-3">
+              Workflow
             </p>
+            <h2 className="text-[26px] sm:text-[32px] font-semibold tracking-[-0.025em] text-zinc-100">
+              Three simple steps.
+            </h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {steps.map((item: Step, index: number) => (
-              <div key={index} className="relative text-center">
-                <div className="text-7xl font-bold text-[#ACC8A2]/20 mb-4">
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {steps.map((item) => (
+              <div
+                key={item.step}
+                className="bg-[#060911]/65 backdrop-blur-xl border border-white/[0.08] rounded-xl p-5"
+              >
+                <span className="text-[11px] font-mono text-zinc-500">
                   {item.step}
-                </div>
-                <h3 className="text-2xl font-bold mb-3">{item.title}</h3>
-                <p className="text-gray-400">{item.desc}</p>
-                {index < 2 && (
-                  <ChevronRight className="hidden md:block absolute top-12 -right-12 w-8 h-8 text-[#ACC8A2]/40" />
-                )}
+                </span>
+                <h3 className="text-[14px] font-medium text-zinc-100 mt-3 mb-1.5">
+                  {item.title}
+                </h3>
+                <p className="text-[13px] text-zinc-400 leading-[1.6]">
+                  {item.desc}
+                </p>
               </div>
             ))}
           </div>
         </div>
       </section>
+      </main>
 
-      {/* CTA Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-black">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-4xl sm:text-5xl font-bold mb-6">
-            Ready to Ace Your Interview?
-          </h2>
-          <p className="text-xl text-gray-300 mb-10">
-            Join students and professionals who are leveling up with
-            Prepify
-          </p>
-          <button
-            onClick={openSignUpModal}
-            className="px-10 py-5 rounded-lg bg-gradient-to-r from-[#7BA370] to-[#ACC8A2] hover:from-[#6B9360] hover:to-[#9CB892] transition shadow-lg shadow-[#ACC8A2]/30 text-lg font-semibold text-[#1A2517]"
-          >
-            Start Your Free Trial Today
-          </button>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="w-full py-6 px-6 bg-[#1A2517]/95 backdrop-blur-md text-gray-200 flex flex-col sm:flex-row items-center justify-between shadow-inner border-t border-[#ACC8A2]/10">
-        <div className="flex items-center space-x-3">
-          <div className="bg-gradient-to-br from-[#ACC8A2] to-[#7BA370] p-2 rounded-lg">
-            <Sparkles className="w-5 h-5 text-white" />
-          </div>
-          <p className="text-sm">
-            © {new Date().getFullYear()} Prepify — All rights reserved
-          </p>
-        </div>
-        <div className="flex items-center gap-5 mt-4 sm:mt-0">
-          <a href="https://github.com/shiva12140/propears" target="_blank" rel="noopener noreferrer" className="hover:text-[#ACC8A2] transition">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              className="fill-current"
-            >
-              <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
-            </svg>
-          </a>
-          <a href="https://www.linkedin.com/in/aadipratapsingh" target="_blank" rel="noopener noreferrer" className="hover:text-[#ACC8A2] transition">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              className="fill-current"
-            >
-              <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
-            </svg>
-          </a>
-        </div>
-      </footer>
+      {/* Curtain-Reveal Cinematic Footer */}
+      <CinematicFooter />
     </div>
   );
 };

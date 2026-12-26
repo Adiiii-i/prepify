@@ -1,8 +1,8 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState } from "react";
 
 interface AuthContextType {
   isAuthenticated: boolean;
-  isLoading: boolean; // <--- Added: Tracks if we are still checking local storage
+  isLoading: boolean;
   username: string;
   login: (name: string, token: string) => void;
   logout: () => void;
@@ -11,35 +11,22 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [username, setUsername] = useState("Guest");
-  const [isLoading, setIsLoading] = useState(true); // <--- Start loading immediately
-
-  useEffect(() => {
-    // Check local storage on initial load
-    const token = localStorage.getItem("token");
-    const storedUser = localStorage.getItem("username");
-
-    if (token) {
-      setIsAuthenticated(true);
-      if (storedUser) setUsername(storedUser);
-    }
-
-    // Done checking, stop loading
-    setIsLoading(false);
-  }, []);
+  // Authentication bypassed for now
+  const [isAuthenticated] = useState(true);
+  const [username, setUsername] = useState(
+    () => localStorage.getItem("username") || "Guest"
+  );
+  const isLoading = false;
 
   const login = (name: string, token: string) => {
     localStorage.setItem("token", token);
     localStorage.setItem("username", name);
     setUsername(name);
-    setIsAuthenticated(true);
   };
 
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("username");
-    setIsAuthenticated(false);
     setUsername("Guest");
   };
 

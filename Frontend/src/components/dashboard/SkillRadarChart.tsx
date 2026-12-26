@@ -8,20 +8,16 @@ import {
 } from "recharts";
 
 const SkillRadarChart = ({ data }: { data: any[] }) => (
-  // Updated: Transparent background
   <div className="w-full h-full flex items-center justify-center">
     <ResponsiveContainer width="100%" height="100%">
-      <RadarChart cx="50%" cy="50%" outerRadius="70%" data={data}>
-        {/* Grid lines: lighter for dark theme */}
-        <PolarGrid stroke="#e5e7eb" strokeOpacity={0.2} />
+      <RadarChart cx="50%" cy="50%" outerRadius="68%" data={data}>
+        <PolarGrid stroke="rgba(255,255,255,0.08)" />
 
-        {/* Labels: White text */}
         <PolarAngleAxis
           dataKey="skill"
-          tick={{ fill: "#ffffff", fontSize: 12, fontWeight: 500 }}
+          tick={{ fill: "#71717A", fontSize: 11, fontWeight: 500 }}
         />
 
-        {/* Radius Axis: Hidden or subtle */}
         <PolarRadiusAxis
           angle={30}
           domain={[0, 100]}
@@ -29,14 +25,13 @@ const SkillRadarChart = ({ data }: { data: any[] }) => (
           axisLine={false}
         />
 
-        {/* The Radar Shape: Highlight Yellow with opacity */}
         <Radar
           name="Skill Level"
           dataKey="value"
-          stroke="#ACC8A2"
-          strokeWidth={2}
-          fill="#ACC8A2"
-          fillOpacity={0.4}
+          stroke="#60A5FA"
+          strokeWidth={1.5}
+          fill="#60A5FA"
+          fillOpacity={0.18}
         />
       </RadarChart>
     </ResponsiveContainer>

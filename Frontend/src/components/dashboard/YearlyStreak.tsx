@@ -6,15 +6,12 @@ interface StreakData {
   month: string;
 }
 
-// Updated Colors:
-// Empty: Dark Blue (#1A2517)
-// Low -> High: Light Blue -> Yellow -> Orange
 const getColor = (count: number) => {
-  if (count === 0) return "#1A2517"; // Empty state (matches page bg)
-  if (count === 1) return "#2D3B28"; // Low activity
-  if (count === 2) return "#ACC8A2"; // Medium activity
-  if (count === 3) return "#7BA370"; // High activity
-  return "#7BA370";
+  if (count === 0) return "rgba(255,255,255,0.045)";
+  if (count === 1) return "rgba(96,165,250,0.32)";
+  if (count === 2) return "rgba(96,165,250,0.58)";
+  if (count === 3) return "#3B82F6";
+  return "#60A5FA";
 };
 
 const YearlyStreak = ({ data }: { data: StreakData[] }) => {
@@ -39,33 +36,27 @@ const YearlyStreak = ({ data }: { data: StreakData[] }) => {
   }, {});
 
   return (
-    // Transparent container, relying on parent card
-    <div className="w-full text-white">
-      <div className="flex justify-between mb-6">
-        <h3 className="text-sm font-medium text-gray-300">
-          {totalSubmissions} activities in the last year
-        </h3>
-
-        <div className="flex gap-6 text-sm text-gray-300">
-          <p>
-            Total Active Days:{" "}
-            <span className="text-[#ACC8A2] font-bold">{activeDays}</span>
-          </p>
-          <p>
-            Longest Streak:{" "}
-            <span className="text-[#ACC8A2] font-bold">{maxStreak}</span>
-          </p>
+    <div className="w-full">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4 text-[12px] text-zinc-500">
+        <span>{totalSubmissions} activities in the last year</span>
+        <div className="flex gap-5">
+          <span>
+            Active <span className="text-zinc-200 font-medium tabular-nums ml-1">{activeDays}d</span>
+          </span>
+          <span>
+            Best Streak <span className="text-zinc-200 font-medium tabular-nums ml-1">{maxStreak}d</span>
+          </span>
         </div>
       </div>
 
       <div className="flex overflow-x-auto custom-scrollbar pb-2">
         {Object.keys(weeks).map((weekIndex) => (
-          <div key={weekIndex} className="flex flex-col mr-1 gap-1">
+          <div key={weekIndex} className="flex flex-col mr-[3px] gap-[3px]">
             {weeks[weekIndex].map((day: StreakData) => (
               <div
                 key={day.date}
                 title={`${day.date} — ${day.count} tasks`}
-                className="w-3 h-3 rounded-[2px] transition-all hover:ring-1 hover:ring-white"
+                className="w-[10px] h-[10px] rounded-[2px] transition-premium hover:ring-1 hover:ring-[#60A5FA]"
                 style={{ backgroundColor: getColor(day.count) }}
               />
             ))}
@@ -73,13 +64,22 @@ const YearlyStreak = ({ data }: { data: StreakData[] }) => {
         ))}
       </div>
 
-      <div className="flex mt-2 text-gray-400 text-xs">
+      <div className="flex mt-1.5 text-zinc-600 text-[10px] relative h-3.5">
         {Object.keys(weeks).map((weekIndex) => {
+          const wIdx = parseInt(weekIndex);
           const firstDay = weeks[weekIndex][0];
-          const showLabel = firstDay.date.endsWith("01");
+          const prevWeek = weeks[wIdx - 1];
+          const nextWeek = weeks[wIdx + 1];
+          const isNewMonth =
+            (!prevWeek || prevWeek[0].month !== firstDay.month) &&
+            !(wIdx === 0 && nextWeek && nextWeek[0].month !== firstDay.month);
           return (
-            <div key={weekIndex} className="w-3 mr-1">
-              {showLabel && <span>{firstDay.month}</span>}
+            <div key={weekIndex} className="w-[10px] mr-[3px] relative">
+              {isNewMonth && (
+                <span className="absolute left-0 top-0 whitespace-nowrap">
+                  {firstDay.month}
+                </span>
+              )}
             </div>
           );
         })}

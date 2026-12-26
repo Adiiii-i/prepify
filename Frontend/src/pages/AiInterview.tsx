@@ -1,64 +1,130 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Vapi from "@vapi-ai/web";
 import {
   Mic,
   MicOff,
   PhoneOff,
   Send,
-  Loader2,
   Volume2,
-  ChevronDown,
+  FileText,
+  Clock,
+  Sparkles,
+  CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
-// Import useAuth to get dynamic username
 import { useAuth } from "../components/context/AuthContext";
+import API from "../api/api";
+import { fetchNotes, type Note } from "../api/notesService";
+import Button from "../components/ui/Button";
+import Input from "../components/ui/Input";
+import Select from "../components/ui/Select";
 
-// --- CONFIG ---
-const VAPI_PUBLIC_KEY = "c2cf8156-6a28-426b-8066-a67e4a73dcec";
-const BACKEND_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
+const VAPI_PUBLIC_KEY = import.meta.env.VITE_VAPI_PUBLIC_KEY || "";
+const BACKEND_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
 const vapi = new Vapi(VAPI_PUBLIC_KEY);
 
+interface InterviewHistoryItem {
+  id: number;
+  job_role: string;
+  experience: string;
+  level: string;
+  summary: string | null;
+  scores: {
+    confidence?: number;
+    clarity?: number;
+    technical_depth?: number;
+    communication?: number;
+  } | null;
+  feedback: {
+    strengths?: string[];
+    improvements?: string[];
+  } | null;
+  has_transcript: boolean;
+  created_at: string | null;
+}
+
 function AIInterview() {
   const { username } = useAuth();
-  const [viewState, setViewState] = useState<"config" | "interview">("config");
-  const [isSessionActive, setIsSessionActive] = useState(false);
+  const [viewState, setViewState] = useState<"config" | "interview" | "evaluation">("config");
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [status, setStatus] = useState("Idle");
+  const [activeInterviewId, setActiveInterviewId] = useState<number | null>(null);
+  const [liveTranscript, setLiveTranscript] = useState<string[]>([]);
+  const [evaluating, setEvaluating] = useState(false);
+  const [evaluation, setEvaluation] = useState<{
+    scores: Record<string, number>;
+    summary: string;
+    strengths: string[];
+    improvements: string[];
+  } | null>(null);
 
   // Form State
   const [name, setName] = useState(username || "Candidate");
   const [role, setRole] = useState("Senior Frontend Developer");
   const [exp, setExp] = useState("5");
-  // UPDATED: Default difficulty
   const [difficulty, setDifficulty] = useState("Medium (Intermediate)");
+  const [selectedResumeId, setSelectedResumeId] = useState<string>("");
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [history, setHistory] = useState<InterviewHistoryItem[]>([]);
 
   useEffect(() => {
     if (username) setName(username);
   }, [username]);
 
+  const loadData = async () => {
+    try {
+      const [notesList, histRes] = await Promise.all([
+        fetchNotes().catch(() => []),
+        API.get("/interview/history").catch(() => ({ data: [] })),
+      ]);
+      setNotes(notesList);
+      setHistory(histRes.data || []);
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
   useEffect(() => {
     vapi.on("call-start", () => {
       setStatus("Connected");
-      setIsSessionActive(true);
+      setLiveTranscript([]);
+      setEvaluation(null);
       setViewState("interview");
       setIsMuted(false);
     });
 
     vapi.on("call-end", () => {
       setStatus("Call Ended");
-      setIsSessionActive(false);
       setIsSpeaking(false);
       setViewState("config");
+      loadData();
     });
 
     vapi.on("speech-start", () => setIsSpeaking(true));
     vapi.on("speech-end", () => setIsSpeaking(false));
 
-    vapi.on("error", (e) => {
+    vapi.on("message", (msg: any) => {
+      if (msg?.type === "transcript" && msg?.transcriptType === "final" && msg?.transcript) {
+        const speaker = (msg.role || "speaker").toUpperCase();
+        setLiveTranscript((prev) => [...prev, `${speaker}: ${msg.transcript}`]);
+      }
+    });
+
+    vapi.on("error", (e: any) => {
       console.error("Vapi Error:", e);
-      setStatus("Error connecting");
-      setIsSessionActive(false);
+      const msg =
+        e?.error?.message?.[0] ||
+        e?.error?.message ||
+        e?.message ||
+        "Error connecting";
+      setStatus(typeof msg === "string" ? msg : "Error connecting");
       setViewState("config");
     });
 
@@ -70,25 +136,24 @@ function AIInterview() {
 
   const startInterview = async () => {
     setStatus("Configuring...");
+    setEvaluation(null);
     try {
-      const response = await fetch(
-        `${BACKEND_URL}/interview/api/get-vapi-config`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name,
-            job_role: role,
-            experience: exp,
-            level: difficulty,
-          }),
-        }
-      );
+      const response = await fetch(`${BACKEND_URL}/interview/api/get-vapi-config`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          job_role: role,
+          experience: exp,
+          level: difficulty,
+          resume_id: selectedResumeId ? parseInt(selectedResumeId, 10) : null,
+        }),
+      });
 
       const data = await response.json();
-      if (!data.assistantId || !data.overrides)
-        throw new Error("Invalid config");
+      if (!data.assistantId || !data.overrides) throw new Error("Invalid config");
 
+      setActiveInterviewId(data.interviewId || null);
       setStatus("Connecting...");
       vapi.start(data.assistantId, data.overrides);
     } catch (err: any) {
@@ -97,8 +162,24 @@ function AIInterview() {
     }
   };
 
-  const stopInterview = () => {
+  const stopInterview = async () => {
     vapi.stop();
+    if (activeInterviewId && liveTranscript.length > 0) {
+      setEvaluating(true);
+      setViewState("evaluation");
+      try {
+        const res = await API.post(`/interview/${activeInterviewId}/evaluate`, {
+          transcript: liveTranscript.join("\n"),
+        });
+        setEvaluation(res.data);
+        loadData();
+      } catch (e) {
+        console.error("Evaluation failed:", e);
+        setViewState("config");
+      } finally {
+        setEvaluating(false);
+      }
+    }
   };
 
   const toggleMute = () => {
@@ -107,153 +188,254 @@ function AIInterview() {
     setIsMuted(newMuteState);
   };
 
-  // --- RENDER ---
   return (
-    <div className="h-screen w-full font-sans text-white relative bg-[#1A2517] overflow-hidden flex items-center justify-center">
-      <div className="absolute top-[-10%] right-[-5%] w-96 h-96 bg-[#ACC8A2] rounded-full mix-blend-overlay filter blur-3xl opacity-10 animate-blob"></div>
-      <div className="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-[#2D3B28] rounded-full mix-blend-overlay filter blur-3xl opacity-10 animate-blob animation-delay-2000"></div>
-
-      <div className="relative z-10 w-full max-w-4xl p-6 flex flex-col items-center">
+    <div className="min-h-screen w-full font-sans text-zinc-100 bg-transparent px-6 sm:px-8 py-8">
+      <div className="max-w-5xl mx-auto">
         {viewState === "config" && (
-          <div className="w-full max-w-2xl bg-[#2D3B28] rounded-xl shadow-2xl border border-white/10 p-8 md:p-12 transition-all transform animate-fade-in-up">
-            <div className="mb-8 text-center">
-              <h1 className="text-5xl font-bold text-white mb-2 font-handwriting drop-shadow-md">
-                Prepify
-              </h1>
-              <div className="flex items-center justify-center gap-2 text-[#ACC8A2]">
-                <Volume2 className="w-6 h-6" />
-                <span className="font-semibold tracking-wide">
-                  Configure Your Interview
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-6">
-              <div>
-                <label className="block text-sm font-bold text-[#ACC8A2] mb-2 tracking-wide">
-                  Candidate Name
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full p-4 rounded-lg bg-[#1A2517]/50 border-2 border-transparent focus:border-[#ACC8A2] focus:ring-0 outline-none transition text-white font-medium placeholder-gray-300 shadow-inner"
-                />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left: Configure Form */}
+            <div className="lg:col-span-7 bg-[#060911]/70 backdrop-blur-xl rounded-2xl border border-white/[0.08] p-7">
+              <div className="mb-6">
+                <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-zinc-100 mb-1">
+                  Configure Interview
+                </h1>
+                <p className="text-[13px] text-zinc-500">
+                  Optionally attach your uploaded resume so questions match your real projects
+                </p>
               </div>
 
-              <div>
-                <label className="block text-sm font-bold text-[#ACC8A2] mb-2 tracking-wide">
-                  1. Job Role/Position
-                </label>
-                <input
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input
+                    label="Candidate Name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                  <Input
+                    label="Years of Experience"
+                    type="number"
+                    min="0"
+                    max="50"
+                    value={exp}
+                    onChange={(e) => setExp(e.target.value)}
+                  />
+                </div>
+
+                <Input
+                  label="Job Role / Position"
                   type="text"
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
-                  className="w-full p-4 rounded-lg bg-[#1A2517]/50 border-2 border-transparent focus:border-[#ACC8A2] focus:ring-0 outline-none transition text-white font-medium placeholder-gray-300 shadow-inner"
                 />
-              </div>
 
-              <div>
-                <label className="block text-sm font-bold text-[#ACC8A2] mb-2 tracking-wide">
-                  2. Years of Professional Experience
-                </label>
-                <input
-                  type="text"
-                  value={exp}
-                  onChange={(e) => setExp(e.target.value)}
-                  className="w-full p-4 rounded-lg bg-[#1A2517]/50 border-2 border-transparent focus:border-[#ACC8A2] focus:ring-0 outline-none transition text-white font-medium placeholder-gray-300 shadow-inner"
-                />
-              </div>
-
-              {/* UPDATED: Difficulty Selection Dropdown */}
-              <div>
-                <label className="block text-sm font-bold text-[#ACC8A2] mb-2 tracking-wide">
-                  3. Difficulty Level
-                </label>
-                <div className="relative">
-                  <select
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Select
+                    label="Difficulty Level"
                     value={difficulty}
                     onChange={(e) => setDifficulty(e.target.value)}
-                    className="w-full p-4 rounded-lg bg-[#1A2517]/50 border-2 border-transparent focus:border-[#ACC8A2] focus:ring-0 outline-none transition text-white font-medium shadow-inner appearance-none cursor-pointer"
-                  >
-                    <option value="Easy (Beginner)">Easy (Beginner)</option>
-                    <option value="Medium (Intermediate)">
-                      Medium (Intermediate)
-                    </option>
-                    <option value="Hard (Advanced)">Hard (Advanced)</option>
-                  </select>
-                  <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-white pointer-events-none w-5 h-5" />
+                    options={[
+                      { value: "Easy (Beginner)", label: "Easy (Beginner)" },
+                      { value: "Medium (Intermediate)", label: "Medium (Intermediate)" },
+                      { value: "Hard (Advanced)", label: "Hard (Advanced)" },
+                    ]}
+                  />
+
+                  <Select
+                    label="Resume / Context PDF (Optional)"
+                    value={selectedResumeId}
+                    onChange={(e) => setSelectedResumeId(e.target.value)}
+                    options={[
+                      { value: "", label: "General role-based" },
+                      ...notes.map((n) => ({
+                        value: String(n.id),
+                        label: n.filename,
+                      })),
+                    ]}
+                  />
                 </div>
+
+                <Button
+                  onClick={startInterview}
+                  isLoading={status === "Configuring..." || status === "Connecting..."}
+                  fullWidth
+                  size="lg"
+                  leftIcon={<Send className="w-3.5 h-3.5" />}
+                  className="mt-2"
+                >
+                  Start Interview
+                </Button>
+
+                {status !== "Idle" &&
+                  status !== "Configuring..." &&
+                  status !== "Connecting..." && (
+                    <p className="text-center text-[12px] text-zinc-400 mt-1">
+                      {status}
+                    </p>
+                  )}
+              </div>
+            </div>
+
+            {/* Right: Past Interviews History */}
+            <div className="lg:col-span-5 bg-[#060911]/65 backdrop-blur-xl rounded-2xl border border-white/[0.08] p-5">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-[13px] font-medium text-zinc-200 flex items-center gap-2">
+                  <Clock className="h-3.5 w-3.5 text-zinc-500" />
+                  Recent Interviews
+                </h2>
+                <span className="text-[11px] text-zinc-500 tabular-nums">
+                  {history.length} total
+                </span>
               </div>
 
-              <button
-                onClick={startInterview}
-                disabled={
-                  status === "Configuring..." || status === "Connecting..."
-                }
-                className="mt-6 px-8 py-4 bg-[#ACC8A2] text-[#1A2517] font-bold text-lg rounded-lg shadow-lg hover:bg-[#7BA370] hover:text-white transition-all duration-300 transform hover:-translate-y-1 flex items-center gap-3 w-full justify-center"
-              >
-                {status === "Configuring..." || status === "Connecting..." ? (
-                  <Loader2 className="animate-spin w-6 h-6" />
-                ) : (
-                  <Send className="w-6 h-6" />
-                )}
-                <span>Start Interview</span>
-              </button>
+              {history.length === 0 ? (
+                <div className="py-10 text-center text-zinc-600">
+                  <FileText className="h-6 w-6 mx-auto mb-2 opacity-40" />
+                  <p className="text-[12.5px]">No interviews recorded yet</p>
+                </div>
+              ) : (
+                <div className="divide-y divide-white/[0.06] max-h-[360px] overflow-y-auto custom-scrollbar pr-1">
+                  {history.slice(0, 8).map((item) => (
+                    <div key={item.id} className="py-3 first:pt-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[13px] font-medium text-zinc-200 truncate">
+                          {item.job_role}
+                        </p>
+                        <span className="text-[10.5px] text-zinc-500 border border-white/[0.08] px-1.5 py-0.5 rounded shrink-0">
+                          {item.level.split(" ")[0]}
+                        </span>
+                      </div>
+                      {item.scores && (
+                        <div className="flex gap-3 mt-1.5 text-[11px] text-zinc-400 tabular-nums">
+                          <span>Conf {item.scores.confidence ?? 0}%</span>
+                          <span>Clarity {item.scores.clarity ?? 0}%</span>
+                          <span>Tech {item.scores.technical_depth ?? 0}%</span>
+                        </div>
+                      )}
+                      {item.summary && (
+                        <p className="text-[12px] text-zinc-500 mt-1 line-clamp-2">
+                          {item.summary}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
 
         {viewState === "interview" && (
-          <div className="flex flex-col items-center justify-center w-full h-full animate-fade-in-up">
-            <div className="relative mb-16">
+          <div className="max-w-lg mx-auto bg-[#060911]/75 backdrop-blur-xl rounded-2xl border border-white/[0.08] p-10 flex flex-col items-center justify-center min-h-[460px]">
+            <div className="relative mb-10 mt-4">
               <div
-                className={`
-                    w-56 h-56 rounded-full 
-                    bg-[#2D3B28]
-                    shadow-[0_0_40px_#ACC8A2]
-                    transition-all duration-300 ease-in-out
-                    flex items-center justify-center
-                    border-4 border-white/20
-                    ${
-                      isSpeaking
-                        ? "animate-pulse scale-110 shadow-[0_0_60px_#ACC8A2]"
-                        : "animate-bounce"
-                    }
-                 `}
+                className={`w-40 h-40 rounded-full bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] shadow-[0_0_60px_rgba(96,165,250,0.3)] transition-all duration-300 flex items-center justify-center border border-white/20 ${
+                  isSpeaking ? "scale-105 shadow-[0_0_80px_rgba(96,165,250,0.45)]" : ""
+                }`}
               >
                 {isSpeaking ? (
-                  <Volume2 className="text-white w-20 h-20 opacity-90 drop-shadow-md" />
+                  <Volume2 className="text-white w-12 h-12" />
                 ) : (
-                  <div className="w-4 h-4 bg-white rounded-full opacity-50 shadow-[0_0_10px_white]"></div>
+                  <div className="w-2.5 h-2.5 bg-white rounded-full opacity-80" />
                 )}
               </div>
             </div>
 
-            <h2 className="text-3xl font-bold text-white mb-10 font-handwriting tracking-wider drop-shadow-md">
-              {isSpeaking ? "Prepify is speaking..." : "Listening to you..."}
+            <h2 className="text-[16px] font-medium text-zinc-100 mb-1">
+              {isSpeaking ? "AI is speaking..." : "Listening..."}
             </h2>
+            <p className="text-[12.5px] text-zinc-500 mb-8 text-center">
+              {liveTranscript.length > 0
+                ? `${liveTranscript.length} lines captured · AI evaluation runs on end`
+                : "Speak clearly into your microphone"}
+            </p>
 
-            <div className="bg-[#2D3B28] p-4 rounded-2xl shadow-xl border border-white/10 flex gap-6">
-              <button
+            <div className="flex gap-3">
+              <Button
+                variant="secondary"
                 onClick={toggleMute}
-                className={`flex items-center gap-2 px-6 py-3 rounded-xl transition font-bold shadow-md ${
-                  isMuted
-                    ? "bg-[#7BA370] text-white hover:bg-orange-600"
-                    : "bg-white/10 text-white hover:bg-white/20 border border-white/20"
-                }`}
+                leftIcon={isMuted ? <MicOff size={15} /> : <Mic size={15} />}
               >
-                {isMuted ? <MicOff size={20} /> : <Mic size={20} />}
                 {isMuted ? "Unmute" : "Mute"}
-              </button>
-
-              <button
+              </Button>
+              <Button
+                variant="danger"
                 onClick={stopInterview}
-                className="flex items-center gap-2 px-6 py-3 bg-red-500 hover:bg-red-600 text-white border border-transparent rounded-xl transition font-bold shadow-md"
+                leftIcon={<PhoneOff size={15} />}
               >
-                <PhoneOff size={20} /> End Call
-              </button>
+                End & Evaluate
+              </Button>
             </div>
+          </div>
+        )}
+
+        {viewState === "evaluation" && (
+          <div className="max-w-2xl mx-auto bg-[#060911]/75 backdrop-blur-xl rounded-2xl border border-white/[0.08] p-7">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h2 className="text-[18px] font-semibold text-zinc-100 flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-[#60A5FA]" />
+                  Interview Evaluation
+                </h2>
+                <p className="text-[12.5px] text-zinc-500 mt-0.5">{role}</p>
+              </div>
+              <Button variant="secondary" size="sm" onClick={() => setViewState("config")}>
+                New Interview
+              </Button>
+            </div>
+
+            {evaluating ? (
+              <div className="py-16 text-center text-zinc-400 text-[13px]">
+                Analyzing transcript with Groq AI...
+              </div>
+            ) : evaluation ? (
+              <div className="space-y-5">
+                <p className="text-[13.5px] text-zinc-300 leading-relaxed">
+                  {evaluation.summary}
+                </p>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {Object.entries(evaluation.scores).map(([k, v]) => (
+                    <div
+                      key={k}
+                      className="rounded-lg bg-white/[0.03] border border-white/[0.08] p-3 text-center"
+                    >
+                      <p className="text-[20px] font-semibold text-zinc-100 tabular-nums">
+                        {v}%
+                      </p>
+                      <p className="text-[11px] text-zinc-500 capitalize mt-0.5">
+                        {k.replace("_", " ")}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                  <div className="rounded-lg bg-white/[0.02] border border-white/[0.07] p-4 space-y-2">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                      Strengths
+                    </p>
+                    {evaluation.strengths.map((s, i) => (
+                      <p key={i} className="text-[12.5px] text-zinc-300 flex gap-2">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                        {s}
+                      </p>
+                    ))}
+                  </div>
+                  <div className="rounded-lg bg-white/[0.02] border border-white/[0.07] p-4 space-y-2">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                      To Improve
+                    </p>
+                    {evaluation.improvements.map((s, i) => (
+                      <p key={i} className="text-[12.5px] text-zinc-300 flex gap-2">
+                        <AlertCircle className="h-3.5 w-3.5 text-[#60A5FA] shrink-0 mt-0.5" />
+                        {s}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : null}
           </div>
         )}
       </div>

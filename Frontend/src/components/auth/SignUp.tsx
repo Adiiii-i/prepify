@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { User, Mail, Lock, UserPlus } from "lucide-react";
 import API from "../../api/api";
+import Button from "../ui/Button";
+import { Input } from "../ui/Input";
 
 interface SignUpProps {
   onClose: () => void;
   onSwitchToSignIn: () => void;
-  // ✅ UPDATED: Signature now includes token
   onAuthSuccess: (username: string, token: string) => void;
 }
 
@@ -15,6 +16,7 @@ const SignUp: React.FC<SignUpProps> = ({ onSwitchToSignIn, onAuthSuccess }) => {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,29 +26,16 @@ const SignUp: React.FC<SignUpProps> = ({ onSwitchToSignIn, onAuthSuccess }) => {
       return setError("Passwords do not match.");
     }
 
+    setIsLoading(true);
     try {
-      // 1. Register via API
-      await API.post("/auth/register", {
-        username,
-        email,
-        password,
-      });
-
-      // 2. Login immediately after to get the token
-      const loginResponse = await API.post("/auth/login", {
-        email,
-        password,
-      });
-      // Extract token and username
+      await API.post("/auth/register", { username, email, password });
+      const loginResponse = await API.post("/auth/login", { email, password });
       const { access_token, username: loggedInUser } = loginResponse.data;
-      // 3. Pass both to the parent handler
-      // This ensures the AuthContext gets the token to persist the session
       onAuthSuccess(loggedInUser, access_token);
     } catch (err: any) {
       console.error("Registration/Login error:", err);
 
       let errorMessage = "Registration failed";
-      // Handle FastAPI error details
       if (err.response && err.response.data && err.response.data.detail) {
         errorMessage = err.response.data.detail;
       } else if (err.message) {
@@ -54,88 +43,79 @@ const SignUp: React.FC<SignUpProps> = ({ onSwitchToSignIn, onAuthSuccess }) => {
       }
 
       setError(errorMessage);
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
     <>
-      <h2 className="text-3xl font-bold mb-8 text-center text-white">
+      <h2 className="text-heading-1 text-white mb-2 text-center">
         Create Your Account
       </h2>
+      <p className="text-body text-slate-400 text-center mb-8">
+        Start practicing smarter with Prepify
+      </p>
 
-      {error && <p className="text-red-400 text-center mb-3">{error}</p>}
-
-      <div className="space-y-5">
-        <div>
-          <label className="text-gray-300">Username</label>
-          <div className="relative">
-            <User className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-blue-400" />
-            <input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              type="text"
-              className="w-full pl-10 py-3 bg-slate-800 border border-slate-700 text-white rounded-lg"
-              required
-            />
-          </div>
+      {error && (
+        <div className="bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[13px] px-4 py-3 rounded-md mb-4">
+          {error}
         </div>
+      )}
 
-        <div>
-          <label className="text-gray-300">Email</label>
-          <div className="relative">
-            <Mail className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-blue-400" />
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full pl-10 py-3 bg-slate-800 border border-slate-700 text-white rounded-lg"
-              required
-            />
-          </div>
-        </div>
+      <form className="space-y-4" onSubmit={handleSubmit}>
+        <Input
+          label="Username"
+          icon={<User className="w-4 h-4" />}
+          type="text"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          required
+        />
 
-        <div>
-          <label className="text-gray-300">Password</label>
-          <div className="relative">
-            <Lock className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-blue-400" />
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full pl-10 py-3 bg-slate-800 border border-slate-700 text-white rounded-lg"
-              required
-            />
-          </div>
-        </div>
+        <Input
+          label="Email"
+          icon={<Mail className="w-4 h-4" />}
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
 
-        <div>
-          <label className="text-gray-300">Confirm Password</label>
-          <div className="relative">
-            <Lock className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-blue-400" />
-            <input
-              type="password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              className="w-full pl-10 py-3 bg-slate-800 border border-slate-700 text-white rounded-lg"
-              required
-            />
-          </div>
-        </div>
+        <Input
+          label="Password"
+          icon={<Lock className="w-4 h-4" />}
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
 
-        <button
-          onClick={handleSubmit}
-          className="w-full px-5 py-3 rounded-lg bg-gradient-to-r from-blue-500 to-purple-500 text-white flex items-center justify-center gap-2 hover:from-blue-600 hover:to-purple-600 transition"
+        <Input
+          label="Confirm Password"
+          icon={<Lock className="w-4 h-4" />}
+          type="password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          required
+        />
+
+        <Button
+          type="submit"
+          fullWidth
+          size="lg"
+          isLoading={isLoading}
+          leftIcon={<UserPlus className="w-4 h-4" />}
         >
-          <UserPlus className="w-5 h-5" />
           Sign Up
-        </button>
-      </div>
+        </Button>
+      </form>
 
-      <p className="mt-8 text-center text-sm text-gray-400">
-        Already have an account?
+      <p className="mt-6 text-center text-[14px] text-slate-400">
+        Already have an account?{" "}
         <button
           onClick={onSwitchToSignIn}
-          className="text-blue-400 ml-2 hover:underline"
+          className="text-teal-400 font-medium hover:text-teal-300 transition-premium"
         >
           Sign In
         </button>

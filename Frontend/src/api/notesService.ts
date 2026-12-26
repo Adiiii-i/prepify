@@ -97,6 +97,12 @@ export const streamChatRequest = async (
   onError: (err: any) => void
 ) => {
   const token = localStorage.getItem("token");
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
 
   try {
     const response = await fetch(
@@ -105,10 +111,7 @@ export const streamChatRequest = async (
       )}`,
       {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
+        headers,
       }
     );
 
