@@ -4,6 +4,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, asc
 from chromadb.api.models.Collection import Collection
 from pathlib import Path
+from llama_index.readers.file.pymu_pdf import PyMuPDFReader
+from llama_index.core.node_parser import SentenceSplitter
+from sentence_transformers import SentenceTransformer
 from typing import Annotated, List
 import os
 import shutil
@@ -11,7 +14,6 @@ import tempfile
 import uuid
 
 from app.config import settings
-from app.core.pdf import extract_pdf_text, split_text_chunks
 from app.database import async_session_maker
 from app.models import User, PDFData, ChatSession, ChatMessage
 from app.api.deps import get_db, get_current_user, get_chroma_collection
@@ -24,6 +26,8 @@ router = APIRouter()
 
 UPLOAD_DIRECTORY = "uploaded_pdfs"
 os.makedirs(UPLOAD_DIRECTORY, exist_ok=True)
+
+embedding_model = SentenceTransformer("all-MiniLM-L6-v2", device="cpu")
 
 
 def _safe_pdf_filename(raw_name: str | None) -> str:
@@ -86,9 +90,12 @@ async def upload_notes(
                 detail="No readable text could be extracted from this PDF.",
             )
 
+        full_text_preview = " ".join(chunks)[:2000]
+        doc_embedding = embedding_model.encode(full_text_preview).tolist()
+
         new_doc = PDFData(
             pdf_blob=file_bytes,
-            pdf_embedding=[],
+            pdf_embedding=doc_embedding,
             user_id=current_user.id,
             filename=clean_name,
         )
@@ -128,8 +135,15 @@ async def upload_notes(
 
 
 async def pdf_process(pdf_path: str) -> List[str]:
-    text = extract_pdf_text(pdf_path)
-    return split_text_chunks(text, chunk_size=1000, chunk_overlap=100)
+    loader = PyMuPDFReader()
+    documents = loader.load_data(file_path=pdf_path)
+    text_splitter = SentenceSplitter(chunk_size=1000, chunk_overlap=100)
+
+    text_chunks: List[str] = []
+    for doc in documents:
+        if doc.text and doc.text.strip():
+            text_chunks.extend(text_splitter.split_text(doc.text))
+    return text_chunks
 
 
 # -------------------------

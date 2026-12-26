@@ -80,10 +80,11 @@ function AIInterview() {
         fetchNotes().catch(() => []),
         API.get("/interview/history").catch(() => ({ data: [] })),
       ]);
-      setNotes(notesList);
-      setHistory(histRes.data || []);
+      setNotes(Array.isArray(notesList) ? notesList : []);
+      setHistory(Array.isArray(histRes?.data) ? histRes.data : []);
     } catch {
-      // ignore
+      setNotes([]);
+      setHistory([]);
     }
   };
 
@@ -400,7 +401,7 @@ function AIInterview() {
                 </p>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {Object.entries(evaluation.scores).map(([k, v]) => (
+                  {Object.entries(evaluation.scores || {}).map(([k, v]) => (
                     <div
                       key={k}
                       className="rounded-lg bg-white/[0.03] border border-white/[0.08] p-3 text-center"
@@ -420,7 +421,7 @@ function AIInterview() {
                     <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
                       Strengths
                     </p>
-                    {evaluation.strengths.map((s, i) => (
+                    {(Array.isArray(evaluation.strengths) ? evaluation.strengths : []).map((s, i) => (
                       <p key={i} className="text-[12.5px] text-zinc-300 flex gap-2">
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
                         {s}
@@ -431,7 +432,7 @@ function AIInterview() {
                     <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
                       To Improve
                     </p>
-                    {evaluation.improvements.map((s, i) => (
+                    {(Array.isArray(evaluation.improvements) ? evaluation.improvements : []).map((s, i) => (
                       <p key={i} className="text-[12.5px] text-zinc-300 flex gap-2">
                         <AlertCircle className="h-3.5 w-3.5 text-[#60A5FA] shrink-0 mt-0.5" />
                         {s}

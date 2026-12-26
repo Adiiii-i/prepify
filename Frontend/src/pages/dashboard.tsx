@@ -52,9 +52,11 @@ const Dashboard = () => {
     const fetchStats = async () => {
       try {
         const res = await API.get("/dashboard/stats");
-        setStats(res.data);
-        if (res.data.yearly_streak) {
-          setStreakData(generateYearlyStreakData(res.data.yearly_streak));
+        if (res.data && typeof res.data === "object" && typeof res.data.notes_count === "number") {
+          setStats(res.data);
+          if (res.data.yearly_streak) {
+            setStreakData(generateYearlyStreakData(res.data.yearly_streak));
+          }
         }
       } catch (err) {
         console.error("Failed to fetch dashboard stats:", err);
@@ -87,7 +89,7 @@ const Dashboard = () => {
   };
 
   const recentActivities =
-    stats?.recent_activity?.map((item, idx) => ({
+    (Array.isArray(stats?.recent_activity) ? stats.recent_activity : []).map((item, idx) => ({
       id: item.id || idx,
       type: item.type,
       title: item.title,

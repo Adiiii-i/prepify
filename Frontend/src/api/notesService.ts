@@ -23,7 +23,7 @@ export interface Session {
 // 1. Fetch the list of PDFs for the Sidebar
 export const fetchNotes = async (): Promise<Note[]> => {
   const response: AxiosResponse<Note[]> = await API.get("/notes/");
-  return response.data;
+  return Array.isArray(response.data) ? response.data : [];
 };
 
 // 2. Upload a new PDF
@@ -81,12 +81,12 @@ export const createChatSession = async (
 // 8. Get Chat History
 export const fetchChatHistory = async (sessionId: string) => {
   const response = await API.get(`/notes/history/${sessionId}`);
-  return response.data;
+  return Array.isArray(response.data) ? response.data : [];
 };
 
 export const fetchSessions = async (pdfId: number): Promise<Session[]> => {
   const response = await API.get(`/notes/sessions/${pdfId}`);
-  return response.data;
+  return Array.isArray(response.data) ? response.data : [];
 };
 
 // 9. Stream Chat (Special Handling using fetch API)

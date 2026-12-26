@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Component, type ErrorInfo, type ReactNode } from "react";
 
 import {
   BrowserRouter as Router,
@@ -98,11 +98,48 @@ const AppRoutes = () => {
   );
 };
 
+class ErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean; message: string }
+> {
+  state = { hasError: false, message: "" };
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error?.message || "Unexpected UI error" };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("Prepify ErrorBoundary caught:", error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#030509] px-6 text-center text-zinc-200">
+          <div className="max-w-md rounded-2xl border border-white/10 bg-[#060911]/80 p-6 backdrop-blur-xl">
+            <h2 className="text-lg font-semibold text-white">Something went wrong</h2>
+            <p className="mt-2 text-sm text-zinc-400">{this.state.message}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-4 rounded-lg bg-white px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-200 cursor-pointer"
+            >
+              Reload page
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <AppRoutes />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </ErrorBoundary>
   );
 };
 

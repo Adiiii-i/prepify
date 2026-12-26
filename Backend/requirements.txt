@@ -12,9 +12,13 @@ passlib[argon2]
 python-jose[cryptography]
 email-validator
 chromadb
+sentence-transformers
 openai
 python-multipart
 pymupdf
+llama-index-core
+llama-index-readers-file
+llama-index-embeddings-huggingface
 groq
 websockets
 vapi_server_sdk

@@ -85,9 +85,10 @@ const Notes: React.FC = () => {
   const loadNotes = async () => {
     try {
       const data = await fetchNotes();
-      setNotes(data);
+      setNotes(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error("Failed to load notes", error);
+      setNotes([]);
     }
   };
 
