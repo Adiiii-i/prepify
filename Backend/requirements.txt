@@ -1,9 +1,13 @@
 fastapi
 uvicorn[standard]
-sqlalchemy
+sqlalchemy[asyncio]
+greenlet
+aiosqlite
 asyncpg
 pydantic[email]
 pydantic-settings
+python-dotenv
+httpx
 passlib[argon2]
 python-jose[cryptography]
 email-validator
