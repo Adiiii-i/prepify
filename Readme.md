@@ -89,8 +89,8 @@ prepify/
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/shiva12140/propears.git
-cd propears
+git clone https://github.com/Adiiii-i/prepify.git
+cd prepify
 ```
 
 ### 2. Set up the Backend
@@ -188,4 +188,4 @@ This project is licensed under the MIT License.
 
 ---
 
-### Built with ❤️ by Shiva & Adi
+### Built with ❤️ by Adi
