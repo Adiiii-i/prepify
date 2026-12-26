@@ -150,15 +150,20 @@ function AIInterview() {
         }),
       });
 
-      const data = await response.json();
-      if (!data.assistantId || !data.overrides) throw new Error("Invalid config");
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.detail || `Server error (${response.status})`);
+      }
+      if (!data.assistantId || !data.overrides) {
+        throw new Error(data.detail || "Invalid Vapi config returned by backend");
+      }
 
       setActiveInterviewId(data.interviewId || null);
       setStatus("Connecting...");
       vapi.start(data.assistantId, data.overrides);
     } catch (err: any) {
       console.error("Error:", err);
-      setStatus("Failed to start");
+      setStatus(err?.message || "Failed to start");
     }
   };
 
