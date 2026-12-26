@@ -4,11 +4,8 @@ import {
   Mail,
   Lock,
   User as UserIcon,
-  Ticket,
-  CheckCircle2,
   AlertCircle,
   Loader2,
-  ArrowRight,
 } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import API from "@/api/api";
@@ -61,15 +58,6 @@ export default function AuthSwitch({
   // Feedback state
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-
-  // Coupon / Free Demo column state
-  const [couponCode, setCouponCode] = useState("");
-  const [couponLoading, setCouponLoading] = useState(false);
-  const [couponResult, setCouponResult] = useState<{
-    valid: boolean;
-    code?: string;
-    message: string;
-  } | null>(null);
 
   const googleBtnRefSignIn = useRef<HTMLDivElement>(null);
   const googleBtnRefSignUp = useRef<HTMLDivElement>(null);
@@ -198,35 +186,6 @@ export default function AuthSwitch({
     }
   };
 
-  const handleApplyCoupon = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!couponCode.trim()) return;
-    setCouponLoading(true);
-    setCouponResult(null);
-    try {
-      const res = await API.post("/auth/apply-coupon", {
-        code: couponCode.trim(),
-      });
-      localStorage.setItem("demo_coupon", res.data.code);
-      setCouponResult({
-        valid: true,
-        code: res.data.code,
-        message: res.data.message,
-      });
-    } catch (err: any) {
-      const detail = err?.response?.data?.detail;
-      setCouponResult({
-        valid: false,
-        message:
-          typeof detail === "string"
-            ? detail
-            : "Could not validate coupon code.",
-      });
-    } finally {
-      setCouponLoading(false);
-    }
-  };
-
   const renderGoogleButton = (ref: React.RefObject<HTMLDivElement | null>) => {
     if (GOOGLE_CLIENT_ID) {
       return <div ref={ref} className="flex justify-center min-h-[42px]" />;
@@ -262,11 +221,9 @@ export default function AuthSwitch({
 
         .auth-layout {
           width: 100%;
-          max-width: 1180px;
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) 300px;
-          gap: 20px;
-          align-items: stretch;
+          max-width: 900px;
+          display: flex;
+          justify-content: center;
         }
 
         .auth-container {
@@ -784,94 +741,6 @@ export default function AuthSwitch({
             </div>
           </div>
         </div>
-
-        {/* Dedicated Coupon / Free Demo Column */}
-        <aside className="bg-[#070b14]/78 backdrop-blur-xl border border-white/12 rounded-[20px] shadow-2xl shadow-black/50 p-6 flex flex-col justify-between gap-6">
-          <div>
-            <div className="inline-flex items-center gap-2 bg-white/[0.04] border border-white/[0.1] text-zinc-300 rounded-full px-3 py-1 text-[11px] font-medium mb-4">
-              <Ticket className="w-3 h-3 text-[#60A5FA]" />
-              Free Demo Coupon
-            </div>
-
-            <h3 className="text-[17px] font-semibold text-zinc-100 tracking-[-0.02em] mb-1.5">
-              Have a promo code?
-            </h3>
-            <p className="text-[13px] text-zinc-400 leading-relaxed mb-5">
-              Apply a coupon to unlock instant free demo access to AI
-              interviews, notes chat, and resume quizzes.
-            </p>
-
-            <form onSubmit={handleApplyCoupon} className="space-y-3">
-              <div className="flex items-center gap-2 bg-white/[0.03] border border-white/[0.12] rounded-lg px-3 h-10 focus-within:border-white/[0.3] focus-within:bg-white/[0.06] transition-all">
-                <Ticket className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-                <input
-                  type="text"
-                  value={couponCode}
-                  onChange={(e) =>
-                    setCouponCode(e.target.value.toUpperCase())
-                  }
-                  placeholder="FREEDEMO"
-                  className="bg-transparent outline-none border-none text-[13px] text-zinc-100 placeholder:text-zinc-500 w-full uppercase tracking-wider font-medium"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={couponLoading || !couponCode.trim()}
-                className="w-full h-10 rounded-lg bg-[#F4F4F5] hover:bg-white disabled:bg-white/[0.05] disabled:text-zinc-500 disabled:border disabled:border-white/[0.08] disabled:cursor-not-allowed text-[#09090B] text-[13px] font-medium transition-all flex items-center justify-center gap-2 cursor-pointer"
-              >
-                {couponLoading ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : null}
-                Apply Coupon
-              </button>
-            </form>
-
-            {couponResult && (
-              <div
-                className={`mt-4 p-3 rounded-xl border text-xs flex items-start gap-2 ${
-                  couponResult.valid
-                    ? "bg-emerald-500/10 border-emerald-400/30 text-emerald-300"
-                    : "bg-rose-500/10 border-rose-500/30 text-rose-300"
-                }`}
-              >
-                {couponResult.valid ? (
-                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                ) : (
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                )}
-                <span>{couponResult.message}</span>
-              </div>
-            )}
-
-            <div className="mt-5 pt-4 border-t border-white/10">
-              <p className="text-[11px] uppercase tracking-widest text-slate-500 mb-2">
-                Try Demo Codes
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {["FREEDEMO", "PREPIFYFREE", "DEMO2025"].map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => setCouponCode(code)}
-                    className="px-2.5 py-1 rounded-md bg-white/[0.05] hover:bg-teal-500/20 border border-white/10 hover:border-teal-400/40 text-[11px] font-mono text-slate-300 hover:text-teal-200 transition-all cursor-pointer"
-                  >
-                    {code}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => navigate("/dashboard")}
-            className="w-full h-11 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/15 text-slate-100 text-sm font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer"
-          >
-            {couponResult?.valid ? "Launch Free Demo" : "Continue to Dashboard"}
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </aside>
       </div>
     </div>
   );

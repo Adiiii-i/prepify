@@ -6,7 +6,6 @@ import {
   Layers,
   BarChart3,
   MessageSquare,
-  ArrowRight,
   Menu,
   X,
 } from "lucide-react";
@@ -41,11 +40,6 @@ const AIInterviewPlatform: React.FC<AIInterviewPlatformProps> = () => {
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
   const [scrolled, setScrolled] = useState<boolean>(false);
-
-  const openDashboard = () => {
-    setIsMenuOpen(false);
-    navigate("/dashboard");
-  };
 
   useEffect(() => {
     const handleScroll = (): void => {
@@ -143,7 +137,6 @@ const AIInterviewPlatform: React.FC<AIInterviewPlatformProps> = () => {
 
             <div className="hidden md:flex items-center gap-2">
               <Button
-                variant="ghost"
                 size="sm"
                 onClick={() => {
                   setIsMenuOpen(false);
@@ -151,9 +144,6 @@ const AIInterviewPlatform: React.FC<AIInterviewPlatformProps> = () => {
                 }}
               >
                 Sign in
-              </Button>
-              <Button size="sm" onClick={openDashboard}>
-                Open app
               </Button>
             </div>
 
@@ -189,7 +179,6 @@ const AIInterviewPlatform: React.FC<AIInterviewPlatformProps> = () => {
               ))}
               <div className="pt-3 flex flex-col gap-2">
                 <Button
-                  variant="secondary"
                   fullWidth
                   onClick={() => {
                     setIsMenuOpen(false);
@@ -197,9 +186,6 @@ const AIInterviewPlatform: React.FC<AIInterviewPlatformProps> = () => {
                   }}
                 >
                   Sign in
-                </Button>
-                <Button fullWidth onClick={openDashboard}>
-                  Open app
                 </Button>
               </div>
             </div>
@@ -242,13 +228,6 @@ const AIInterviewPlatform: React.FC<AIInterviewPlatformProps> = () => {
               </p>
 
               <div className="flex flex-wrap items-center gap-3">
-                <Button
-                  size="lg"
-                  onClick={openDashboard}
-                  rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-                >
-                  Start free
-                </Button>
                 <Button
                   variant="secondary"
                   size="lg"

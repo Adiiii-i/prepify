@@ -88,7 +88,7 @@ const AppRoutes = () => {
                 {/* Public Home */}
                 <Route path="/" element={<HomeWrapper />} />
 
-                {/* Auth Switch Page (with Google Auth + Free Demo Coupon column) */}
+                {/* Auth Switch Page (with Google Auth) */}
                 <Route path="/auth" element={<AuthPage />} />
 
                 {/* Protected Dashboard Routes */}
