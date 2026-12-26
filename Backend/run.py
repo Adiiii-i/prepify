@@ -3,6 +3,15 @@ import subprocess
 import time
 import uvicorn
 
+try:
+    import spaces
+
+    @spaces.GPU
+    def _hf_zerogpu_noop() -> None:
+        return None
+except ImportError:
+    pass
+
 
 def _maybe_start_embedded_chroma() -> None:
     """Start local ChromaDB inside Hugging Face Spaces when using embedded mode."""
