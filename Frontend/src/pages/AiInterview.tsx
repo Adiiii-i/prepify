@@ -128,12 +128,21 @@ function AIInterview() {
 
     vapi.on("error", (e: any) => {
       console.error("Vapi Error:", e);
-      const msg =
+      const raw =
         e?.error?.message?.[0] ||
         e?.error?.message ||
+        e?.error?.msg ||
+        e?.errorMsg ||
+        e?.error?.error ||
         e?.message ||
-        "Error connecting";
-      setStatus(typeof msg === "string" ? msg : "Error connecting");
+        (typeof e === "string" ? e : "");
+      const msg =
+        typeof raw === "string" && raw.trim()
+          ? raw
+          : e?.type
+          ? `Voice connection error (${e.type})`
+          : "Error connecting — check microphone permission and network";
+      setStatus(msg);
       setViewState("config");
     });
 
@@ -144,6 +153,10 @@ function AIInterview() {
   }, []);
 
   const startInterview = async () => {
+    if (!VAPI_PUBLIC_KEY) {
+      setStatus("Missing VITE_VAPI_PUBLIC_KEY in Vercel environment variables");
+      return;
+    }
     setStatus("Configuring...");
     setEvaluation(null);
     try {
@@ -169,10 +182,15 @@ function AIInterview() {
 
       setActiveInterviewId(data.interviewId || null);
       setStatus("Connecting...");
-      vapi.start(data.assistantId, data.overrides);
+      await vapi.start(data.assistantId, data.overrides);
     } catch (err: any) {
       console.error("Error:", err);
-      setStatus(err?.message || "Failed to start");
+      const msg =
+        err?.message ||
+        err?.errorMsg ||
+        err?.error?.message?.[0] ||
+        "Failed to start voice interview";
+      setStatus(typeof msg === "string" ? msg : "Failed to start");
     }
   };
 

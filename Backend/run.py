@@ -61,6 +61,8 @@ def _run_huggingface_space() -> None:
         host="0.0.0.0",
         port=int(os.getenv("PORT", "7860")),
         reload=False,
+        proxy_headers=True,
+        forwarded_allow_ips="*",
     )
 
 
@@ -74,4 +76,6 @@ if __name__ == "__main__":
             host="0.0.0.0",
             port=int(os.getenv("PORT", "8000")),
             reload=False,
+            proxy_headers=True,
+            forwarded_allow_ips="*",
         )

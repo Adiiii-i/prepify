@@ -315,6 +315,7 @@ async def ensure_pdf_in_chroma(
 
 
 @router.get("/", response_model=List[NoteInfo])
+@router.get("", response_model=List[NoteInfo], include_in_schema=False)
 async def get_all_notes(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
