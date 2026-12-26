@@ -185,7 +185,4 @@ This starts PostgreSQL, ChromaDB, Backend, and Frontend (via Nginx) together.
 ## 📄 License
 
 This project is licensed under the MIT License.
-
 ---
-
-### Built with ❤️ by Adi
