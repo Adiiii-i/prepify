@@ -6,7 +6,6 @@ from chromadb.api.models.Collection import Collection
 from pathlib import Path
 from llama_index.readers.file.pymu_pdf import PyMuPDFReader
 from llama_index.core.node_parser import SentenceSplitter
-from sentence_transformers import SentenceTransformer
 from typing import Annotated, List
 import os
 import shutil
@@ -27,7 +26,15 @@ router = APIRouter()
 UPLOAD_DIRECTORY = "uploaded_pdfs"
 os.makedirs(UPLOAD_DIRECTORY, exist_ok=True)
 
-embedding_model = SentenceTransformer("all-MiniLM-L6-v2", device="cpu")
+_embedding_model = None
+
+
+def _get_embedding_model():
+    global _embedding_model
+    if _embedding_model is None:
+        from sentence_transformers import SentenceTransformer
+        _embedding_model = SentenceTransformer("all-MiniLM-L6-v2", device="cpu")
+    return _embedding_model
 
 
 def _safe_pdf_filename(raw_name: str | None) -> str:
@@ -91,7 +98,7 @@ async def upload_notes(
             )
 
         full_text_preview = " ".join(chunks)[:2000]
-        doc_embedding = embedding_model.encode(full_text_preview).tolist()
+        doc_embedding = _get_embedding_model().encode(full_text_preview).tolist()
 
         new_doc = PDFData(
             pdf_blob=file_bytes,

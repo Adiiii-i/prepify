@@ -37,27 +37,29 @@ async def get_current_user(
     elif token_query:
         token = token_query
 
-    if token:
-        try:
-            payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-            username: str = payload.get("sub")
-            if username:
-                result = await db.execute(select(User).filter(User.username == username))
-                user = result.scalar_one_or_none()
-                if user is not None:
-                    return user
-        except JWTError:
-            pass
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
-    # Auth bypassed for now: fall back to the latest existing user (or create a guest user)
-    result = await db.execute(select(User).order_by(User.id.desc()).limit(1))
-    user = result.scalar_one_or_none()
-    if user is None:
-        user = User(username="guest", email="guest@prepify.local", hashed_password="disabled")
-        db.add(user)
-        await db.commit()
-        await db.refresh(user)
-    return user
+    try:
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        username: Optional[str] = payload.get("sub")
+        if username:
+            result = await db.execute(select(User).filter(User.username == username))
+            user = result.scalar_one_or_none()
+            if user is not None:
+                return user
+    except JWTError:
+        pass
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 
 
 

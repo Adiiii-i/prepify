@@ -259,6 +259,11 @@ async def vapi_webhook_receiver(
     request: Request,
     db: AsyncSession = Depends(get_db),
 ):
+    if settings.VAPI_WEBHOOK_SECRET:
+        provided = request.headers.get("x-vapi-secret", "")
+        if provided != settings.VAPI_WEBHOOK_SECRET:
+            raise HTTPException(status_code=401, detail="Invalid webhook secret")
+
     payload = await request.json()
     message = payload.get("message", {})
     raw_call_id = payload.get("call", {}).get("id", "unknown_call")
