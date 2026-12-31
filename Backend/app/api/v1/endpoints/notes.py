@@ -6,7 +6,6 @@ from chromadb.api.models.Collection import Collection
 from pathlib import Path
 from llama_index.readers.file.pymu_pdf import PyMuPDFReader
 from llama_index.core.node_parser import SentenceSplitter
-from sentence_transformers import SentenceTransformer
 from typing import Annotated, List
 import os
 import shutil
@@ -30,9 +29,10 @@ os.makedirs(UPLOAD_DIRECTORY, exist_ok=True)
 _embedding_model = None
 
 
-def _get_embedding_model() -> SentenceTransformer:
+def _get_embedding_model():
     global _embedding_model
     if _embedding_model is None:
+        from sentence_transformers import SentenceTransformer
         _embedding_model = SentenceTransformer("all-MiniLM-L6-v2", device="cpu")
     return _embedding_model
 

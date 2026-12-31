@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     VAPI_ASSISTANT_ID: str = ""
     VAPI_PRIVATE_KEY: str = ""
     VAPI_PUBLIC_KEY: str = ""
+    VAPI_WEBHOOK_SECRET: str = ""
 
     GOOGLE_CLIENT_ID: str = ""
 

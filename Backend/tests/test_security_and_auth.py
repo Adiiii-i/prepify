@@ -6,9 +6,11 @@ from jose import jwt
 os.environ.setdefault("GROQ_API_KEY", "test-key")
 
 from app.api.deps import get_current_user
+from app.api.v1.endpoints.interview import vapi_webhook_receiver
 from app.config import settings
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.llm import _normalize_quiz_payload
+from starlette.requests import Request
 
 
 def test_argon2_does_not_truncate_long_passwords():
@@ -47,4 +49,13 @@ def test_normalize_quiz_payload():
     assert _normalize_quiz_payload({"questions": [{"q": 1}]}) == {"quiz": [{"q": 1}]}
     with pytest.raises(ValueError):
         _normalize_quiz_payload({"empty": "no list"})
+
+
+@pytest.mark.asyncio
+async def test_vapi_webhook_enforces_secret_when_configured(monkeypatch):
+    monkeypatch.setattr(settings, "VAPI_WEBHOOK_SECRET", "top-secret")
+    req = Request({"type": "http", "headers": [(b"x-vapi-secret", b"wrong")]})
+    with pytest.raises(HTTPException) as exc:
+        await vapi_webhook_receiver(request=req, db=None)
+    assert exc.value.status_code == 401
 
