@@ -89,8 +89,8 @@ prepify/
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Adiiii-i/Prepify.git
-cd Prepify
+git clone https://github.com/Adiiii-i/prepify.git
+cd prepify
 ```
 
 ### 2. Set up the Backend
